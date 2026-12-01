@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icon.png" alt="Telewish logo" width="120">
+  <img src="telewish.svg" alt="Telewish logo" width="120">
 </p>
 
 # Telewish
