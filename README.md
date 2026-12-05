@@ -39,7 +39,8 @@ A private, serverless chat that runs in your browser. Pair two phones with a QR 
 
 - **Direct by default.** Messages, files and calls travel peer to peer over a WebRTC data channel. There is no server in the middle that stores or reads them.
 - **Pairing is a QR code.** Show yours, scan theirs. No sign-up, no phone number, no email.
-- **Zero build.** Three files and a few CDN scripts. Open `index.html` and it works.
+- **Zero build.** Plain HTML, CSS and JS. Serve the folder and it works.
+- **Installs like an app.** A web manifest and service worker let you add it to your home screen and use it offline.
 
 ## Features
 
@@ -82,21 +83,22 @@ A private, serverless chat that runs in your browser. Pair two phones with a QR 
 
 ### Make it yours
 
-- Themes, wallpapers, fonts, emoji and sticker packs in the **Appearance studio**
-- **Customize everything**: colors, radius, spacing, layout, textures, text labels, sounds and custom CSS
-- Share or back up your look as a pasteable code
-- Haptics, soft sound set, per-friend chat colors
+- One clean design (Dinoy) in light or dark, following your system or your choice
+- Six accent colours: blue, sky, teal, purple, orange and terracotta
+- Emoji and sticker packs
+- Optional haptics and a soft CC0 sound set
+- Profile name and photo, edited from a small blurred sheet in Settings
 
 ## Getting started
 
 No build step and no dependencies to install.
 
-1. Put these files together in one folder:
+1. Keep the files together in one folder:
 
    ```
-   index.html
-   style.css
-   main.js
+   index.html  style.css  main.js
+   manifest.webmanifest  sw.js  telewish.svg
+   fonts/  icons/  sounds/
    ```
 
 2. Serve the folder over HTTPS or localhost. The camera, microphone and clipboard need a secure page:
@@ -122,10 +124,12 @@ Add the same passphrase on both phones first if you want encrypted messages.
 
 | File | What it does |
 |---|---|
-| `index.html` | Page markup and CDN script tags |
-| `style.css` | All styling, themes and animations |
-| `main.js` | App logic: pairing, chat, calls, whiteboard, music, customization |
-| `icon.png`, `main.png`, `chats.png`, `qr.png`, `detecting.png`, `music.png` | Logo and screenshots used by this README |
+| `index.html` | Page markup, PWA tags and CDN script tags |
+| `style.css` | All styling: Dinoy design, light and dark, accent colours |
+| `main.js` | App logic: pairing, chat, calls, whiteboard, music, sound |
+| `manifest.webmanifest`, `sw.js` | Install as an app and work offline |
+| `fonts/`, `icons/`, `sounds/` | Bundled fonts, app icons and the sound set |
+| `telewish.svg`, `main.png`, `chats.png`, `qr.png`, `detecting.png`, `music.png` | Logo and screenshots used by this README |
 | `LICENSE` | GPL-3.0 |
 
 ## Under the hood
@@ -135,7 +139,7 @@ Add the same passphrase on both phones first if you want encrypted messages.
 | Transport | `RTCPeerConnection` and a `RTCDataChannel`. Calls add an audio track |
 | Pairing | Offer and answer are compacted into a short code and shown as a QR |
 | Encryption | Web Crypto AES-GCM, key from your passphrase |
-| Storage | `localStorage` for chats and settings, `IndexedDB` for custom sounds |
+| Storage | `localStorage` for chats and settings |
 | Nearby discovery | Public WebTorrent trackers are used only to meet devices on the same network, then a direct link takes over |
 
 ### What leaves your device
@@ -146,19 +150,18 @@ Chats stay between you and your friend, but some features call outside services:
 - **Nearby** uses public tracker servers for discovery
 - **Lyrics and covers**: LRCLIB and iTunes Search, when you play a song
 - **Link previews**: microlink.io, only if you turn them on
-- **Google Fonts**, only if you pick a Google font
 
 ## Credits and licenses
 
 App by [@wishismachine](https://github.com/wishissue).
 
-- [Tabler Icons](https://tabler.io/icons) (MIT)
+- [Material Symbols Rounded](https://fonts.google.com/icons) (Apache 2.0)
+- [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) and [Bagel Fat One](https://fonts.google.com/specimen/Bagel+Fat+One) (SIL OFL)
+- [UI SFX](https://github.com/romainsimon/uisfx) by Romain Simon, the "soft" sound set (CC0)
 - [canvas-confetti](https://github.com/catdad/canvas-confetti) (ISC)
-- [GSAP](https://gsap.com/) and [Motion](https://motion.dev/)
 - [JSZip](https://stuk.github.io/jszip/)
 - [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) and [jsQR](https://github.com/cozmo/jsQR)
 - [LRCLIB](https://lrclib.net/) for lyrics, iTunes Search for cover art
-- Liquid-glass effect inspired by open-source projects rizroze/liquid-glass and archisvaze/liquid-glass
 
 Telewish is licensed under the GNU GPL v3. See [LICENSE](LICENSE) for the full text.
 
