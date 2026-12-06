@@ -52,12 +52,12 @@ function renderMsgs(){const q=$('ms').value.trim();
   const r=x.reply&&cur.msgs.find(y=>y.id==x.reply);
   const st=x.me?ic(x.st=='s'?'ck':'ck2',x.st=='r'?'rd':''):'';
   return `<div class="b ${x.me?'me':''} ${x.del?'del':''} ${x.file&&x.file.sk&&!x.del?'sk':''} ${x.poll&&!x.del?'pl':''} ${x.file&&!x.del?(x.file.type.startsWith('image')?'img':x.file.type.startsWith('audio')?'vnb':''):''}" data-id="${x.id}" onclick="menu(event,'${x.id}')">${r?`<div class="q">${r.del?'Message deleted':esc(r.m).slice(0,60)}</div>`:''}${x.del?'Message deleted':x.poll?ph(x):x.file?fh(x.file):ceh(hl(x.m,q),x.ce)}<div class="meta">${x.edited&&!x.del?'edited':''}${st}</div>${rxh(x)}</div>`}).join('');
- $('msgs').scrollTop=q?0:1e9;const bs=$('msgs').children;if(!q&&lastN&&bs.length>lastN&&mo&&!rm)mo(bs[bs.length-1],{opacity:[0,1],transform:['scale(.7) translateY(12px)','scale(1) translateY(0px)']},{type:'spring',stiffness:420,damping:22});lastN=bs.length}
+ $('msgs').scrollTop=q?0:1e9;const bs=$('msgs').children;if(!q&&lastN&&bs.length>lastN&&window.lqDrop)window.lqDrop(bs,bs.length-lastN);lastN=bs.length}
 function closeMenu(){if(menuEl){menuEl.remove();menuEl=null}}
 function menu(e,id){e.stopPropagation();closeMenu();const x=cur.msgs.find(m=>m.id==id);if(x.del)return;
  const m=document.createElement('div');m.className='menu';
  m.innerHTML=`<div class="rr">${rxRow(id)}</div><div class="ra"><button onclick="rep('${id}')">${ic('reply')}Reply</button><button onclick="cpm('${id}')">${ic('copy')}Copy</button>${x.file&&x.file.url&&x.file.type.startsWith('image')&&!x.file.sk?`<button onclick="closeMenu();openBoard('${id}')">${ic('edit')}Annotate</button>`:''}${x.file&&x.file.sk&&x.file.url?`<button onclick="saveSk('${id}')">${ic('plus')}Add</button>`:''}${x.file&&x.file.url?`<button onclick="sv('${id}')">${ic('dl')}Save</button>`:''}${x.me?`<button onclick="edt('${id}')">${ic('edit')}Edit</button><button onclick="dlt('${id}')">${ic('trash')}Delete</button>`:''}</div>`;
- const b=e.currentTarget,c=$('msgs');c.appendChild(m);m.style.top=Math.max(4,b.offsetTop-96)+'px';m.style.left=Math.min(c.clientWidth-m.offsetWidth-8,Math.max(8,b.offsetLeft))+'px';menuEl=m;if(mo&&!rm)mo(m,{opacity:[0,1],transform:['scale(.8)','scale(1)']},{type:'spring',stiffness:520,damping:24})}
+ const b=e.currentTarget,c=$('msgs');c.appendChild(m);m.style.top=Math.max(4,b.offsetTop-96)+'px';m.style.left=Math.min(c.clientWidth-m.offsetWidth-8,Math.max(8,b.offsetLeft))+'px';menuEl=m;if(window.lqPop)window.lqPop(m)}
 function rep(id){closeMenu();clr();rp=id;const x=cur.msgs.find(m=>m.id==id);$('ctxt').textContent='Replying: '+x.m;$('ctx').classList.add('on');$('inp').focus()}
 function edt(id){closeMenu();clr();ed=id;const x=cur.msgs.find(m=>m.id==id);$('ctxt').textContent='Editing message';$('ctx').classList.add('on');$('inp').value=x.m;$('inp').focus()}
 function clr(){ed=rp=null;$('ctx').classList.remove('on');if($('inp').value&&!ed)$('inp').value=$('inp').value}
@@ -243,8 +243,8 @@ async function impObj(o,base){
 async function impUrl(u){u=String(u||$('iu').value).trim();if(!u)return;msg('Fetching…');try{const r=await fetch(u);if(!r.ok)throw 0;await impObj(await r.json(),u)}catch(e){msg('Could not import. Check the URL, and that your site allows CORS (Access-Control-Allow-Origin: *).')}}
 function impFile(){const i=document.createElement('input');i.type='file';i.accept='.json,.twpack,.twtheme,application/json';i.onchange=async()=>{try{await impObj(JSON.parse(await i.files[0].text()),location.href)}catch(e){msg('Invalid file')}};i.click()}
 const SITES=[['OpenMoji','https://openmoji.org/library/','Open-source emoji, free PNG/SVG downloads (CC BY-SA)'],['Emoji.gg','https://emoji.gg/','Community custom emoji, download as PNG'],['Slackmojis','https://slackmojis.com/','Huge library of custom emoji, PNG/GIF'],['Microsoft Fluent Emoji','https://github.com/microsoft/fluentui-emoji','Full emoji set on GitHub (MIT)'],['Google Noto Emoji','https://github.com/googlefonts/noto-emoji','Full emoji set on GitHub (open licence)'],['Sticker.ly','https://sticker.ly/','Sticker packs (WhatsApp/Telegram), mostly via their app'],['GetStickerPack','https://getstickerpack.com/','WhatsApp/Telegram sticker packs']];
-const impUI=()=>`<div class="pkc"><b>Import packs</b><p class="hint">Works with .zip files, WhatsApp .wastickers, a folder of images, or a .twpack.json. Drag and drop onto this page, or use the buttons.</p><button class="btn" onclick="impFile()">Import files (zip, images, pack)</button><label>Or from a link (your own site)</label><input type="text" id="iu" placeholder="https://yoursite.com/packs/cats.twpack.json"><button class="btn g" onclick="impUrl()">Import from link</button><div id="ic"></div><p class="hint" id="ims"></p></div><div class="pkc"><b>Where to find packs</b><p class="hint">Download a zip or images from any of these (or any site you like), then import them here. Check each pack's licence before sharing it.</p><div class="sites">${SITES.map(([n,u,d])=>`<a href="${u}" target="_blank" rel="noopener noreferrer"><b>${n}</b><small>${d}</small></a>`).join('')}</div></div>`;
-function packsUI(t){const em=t=='emoji';return `<p class="hint">${em?'Add images, then type <b>:name:</b> in a message or long-press a bubble to react with them. Friends see them even without your pack.':'Tap a sticker in the chat picker to send it. Received stickers can be saved to your pack.'}</p>`+PK.filter(p=>p.type==t).map(p=>`<div class="pkc"><div class="rw"><div><b>${esc(p.name)}</b><div class="hint">${p.items.length} items</div></div><div class="pa"><button class="ib" onclick="addTo('${p.id}')" data-i="plus"></button><button class="ib" onclick="expPk('${p.id}')" data-i="dl"></button><button class="ib" onclick="shPk('${p.id}')" data-i="share"></button>${p.id.length>1?`<button class="ib" onclick="renPk('${p.id}')" data-i="edit"></button><button class="ib" onclick="delPk('${p.id}')" data-i="trash"></button>`:''}</div></div><div class="pg${em?'':' lg'}">${p.items.map((e,i)=>`<div class="it" onclick="renIt('${p.id}',${i})"><img src="${e.d}"><i class="x" onclick="event.stopPropagation();delIt('${p.id}',${i})">${ic('x')}</i>${em?`<small>${e.n}</small>`:''}</div>`).join('')||'<div class="hint">Empty. Tap + to add images.</div>'}</div></div>`).join('')+`<button class="btn g" onclick="newPk('${t}')">${ic('plus')}New pack</button>`+impUI()}
+const impUI=()=>`<div class="pkc imp"><div class="rw"><button class="ib" onclick="impFile()" title="Import files" aria-label="Import files" data-i="clip"></button><button class="ib" onclick="$('iur').classList.toggle('on')" title="Import from a link" aria-label="Import from a link" data-i="link"></button></div><div id="iur"><input type="text" id="iu" placeholder="https://…/pack.twpack.json"><button class="ib p" onclick="impUrl()" title="Import" aria-label="Import" data-i="ck"></button></div><div id="ic"></div><p class="hint" id="ims"></p></div>`;
+function packsUI(t){const em=t=='emoji';return PK.filter(p=>p.type==t).map(p=>`<div class="pkc"><div class="rw"><b>${esc(p.name)}</b><span class="hint">${p.items.length}</span><div class="pa"><button class="ib sm" onclick="addTo('${p.id}')" title="Add images" aria-label="Add images" data-i="plus"></button><button class="ib sm" onclick="this.closest('.pkc').classList.toggle('open')" title="More" aria-label="More" data-i="dots"></button></div></div><div class="pm"><button class="ib sm" onclick="expPk('${p.id}')" title="Export" aria-label="Export" data-i="dl"></button><button class="ib sm" onclick="shPk('${p.id}')" title="Share" aria-label="Share" data-i="share"></button>${p.id.length>1?`<button class="ib sm" onclick="renPk('${p.id}')" title="Rename" aria-label="Rename" data-i="edit"></button><button class="ib sm" onclick="delPk('${p.id}')" title="Delete" aria-label="Delete" data-i="trash"></button>`:''}</div><div class="pg${em?'':' lg'}">${p.items.map((e,i)=>`<div class="it" title="${em?':'+e.n+':':''}" onclick="renIt('${p.id}',${i})"><img src="${e.d}" alt=""><i class="x" onclick="event.stopPropagation();delIt('${p.id}',${i})">${ic('x')}</i></div>`).join('')}</div></div>`).join('')+impUI()}
 /* picker */
 const UE='😀😂🥹😍😘😎🤔😴😭😡🥳🤯👍👎👏🙏💪🔥✨❤️💜💙🎉🌈☕🍕🐱🐶🌸🌙⭐💯✅❌👀🙌🤝😅😉😇🤗🥰'.match(/\p{Extended_Pictographic}\uFE0F?/gu),ins=t=>{const i=$('inp'),a=i.selectionStart??i.value.length;i.value=i.value.slice(0,a)+t+i.value.slice(i.selectionEnd??a);i.focus();const p=a+t.length;i.setSelectionRange(p,p)};
 let pkt='e';
@@ -256,11 +256,10 @@ function drawPk(){const sp=PK.filter(p=>p.type=='sticker'&&p.items.length);let h
 async function sendSk(pid,i){const it=PK.find(x=>x.id==pid).items[i];if(!it||!cur)return;const b=await(await fetch(it.d)).blob();sendFile(b,'sticker.'+(b.type.split('/')[1]||'png'),0,1);$('pk').classList.remove('on')}
 async function saveSk(id){closeMenu();const x=cur.msgs.find(m=>m.id==id);try{const b=await(await fetch(x.file.url)).blob(),p=PK.find(q=>q.id=='s');p.items.push({n:'sticker'+(p.items.length+1),d:await prep(b,256,'image/webp',.85)});spk()}catch(e){}}
 /* studio */
-let stk='em';const TB=[['em','Emoji'],['sk','Stickers'],['rx','Reactions']];
-function stab(k){stk=k;$('stt').innerHTML=TB.map(([a,b])=>`<button class="${a==k?'on':''}" onclick="stab('${a}')">${b}</button>`).join('');
- const H={
- em:()=>packsUI('emoji'),sk:()=>packsUI('sticker'),rx:()=>rxUI()};
- $('stb').innerHTML=H[k]();icons()}
+let stk='em';const TB=[['em','happy','Emoji'],['sk','image','Stickers'],['rx','heart','Reactions']];
+function stab(k){stk=k;$('stt').innerHTML=TB.map(([a,b,c])=>`<button class="${a==k?'on':''}" title="${c}" aria-label="${c}" onclick="stab('${a}')">${ic(b)}</button>`).join('');
+ const H={em:()=>packsUI('emoji'),sk:()=>packsUI('sticker'),rx:()=>rxUI()};
+ $('stb').innerHTML=H[k]();const pl=$('spl');if(pl)pl.style.display=k=='rx'?'none':'';icons()}
 function openStudio(k){go('studio');stab(k||stk)}
 /* boot */
 
@@ -323,7 +322,7 @@ const rxi=k=>k[1]==':'?(k[0]=='c'?`<img src="${cd(k.slice(2))||''}">`:`<span cla
 const rxb=(k,id)=>`<button class="${k[1]==':'?'':k}" onclick="react('${id}','${k}')">${k[1]==':'?(k[0]=='c'?`<img class="ce" src="${cd(k.slice(2))||''}">`:`<span class="ue">${esc(k.slice(2))}</span>`):ic(k)}</button>`;
 const rxRow=id=>RXL().filter(k=>k[0]!='c'||cd(k.slice(2))).slice(0,6).map(k=>rxb(k,id)).join('')+`<button onclick="closeMenu();openStudio('rx')">${ic('plus')}</button>`;
 const rxAdd=k=>{S.rx=[...RXL().filter(x=>x!=k),k].slice(0,12);save();stab('rx')},rxDel=i=>{S.rx=RXL().filter((_,j)=>j!=i);if(!S.rx.length)S.rx=null;save();stab('rx')};
-const rxUI=()=>`<p class="hint">Pick the reactions shown when you tap a message (first 6 show). Custom emoji reactions appear for your friend even if they don't have them.</p><div class="pg">${RXL().map((k,i)=>`<div class="it">${rxi(k)}<i class="x" onclick="rxDel(${i})">${ic('x')}</i></div>`).join('')}</div><label>Add a reaction</label><div class="pg">${RX0.filter(k=>!RXL().includes(k)).map(k=>`<button class="it" onclick="rxAdd('${k}')">${ic(k)}</button>`).join('')}${allE().map(e=>`<button class="it" onclick="rxAdd('c:${e.n}')"><img src="${e.d}"></button>`).join('')}${UE.map(c=>`<button class="it" data-c="${c}" onclick="rxAdd('u:'+this.dataset.c)">${c}</button>`).join('')}</div><button class="btn g" onclick="S.rx=null;save();stab('rx')">Reset to default</button>`;
+const rxUI=()=>`<div class="pg">${RXL().map((k,i)=>`<div class="it">${rxi(k)}<i class="x" onclick="rxDel(${i})">${ic('x')}</i></div>`).join('')}</div><div class="rw" style="margin:14px 0 6px"><span class="ht" data-i="plus"></span><button class="ib sm" onclick="S.rx=null;save();stab('rx')" title="Reset to default" aria-label="Reset to default" data-i="reset"></button></div><div class="pg">${RX0.filter(k=>!RXL().includes(k)).map(k=>`<button class="it" onclick="rxAdd('${k}')">${ic(k)}</button>`).join('')}${allE().map(e=>`<button class="it" onclick="rxAdd('c:${e.n}')"><img src="${e.d}" alt=""></button>`).join('')}${UE.map(c=>`<button class="it" data-c="${c}" onclick="rxAdd('u:'+this.dataset.c)">${c}</button>`).join('')}</div>`;
 /* smarter pack import */
 async function impFiles(fs){fs=[...fs];const t=stk=='sk'?'sticker':'emoji';msg('Reading…');try{
  const js=fs.find(f=>/\.(json|twpack|twtheme)$/i.test(f.name));if(js){await impObj(JSON.parse(await js.text()),location.href);return}
@@ -602,7 +601,7 @@ nScanUI();draw();
 const MC={},CM={a:new Audio(),url:'',open:{}};
 const nrm=t=>String(t).toLowerCase().replace(/[^a-z0-9]/g,''),cln=t=>String(t).replace(/[\(\[][^\)\]]*[\)\]]/g,' ').replace(/\b(official|video|audio|lyrics?|hd|hq|320kbps|remaster(ed)?)\b/gi,' ').replace(/[_]+/g,' ').replace(/\s+/g,' ').trim();
 function parseLrc(t){const o=[];String(t).split(/\r?\n/).forEach(l=>{const re=/\[(\d+):(\d+(?:[.:]\d+)?)\]/g,ts=[];let m,last=0;while(m=re.exec(l)){ts.push(+m[1]*60+parseFloat(m[2].replace(':','.')));last=re.lastIndex}if(ts.length)ts.forEach(x=>o.push({t:x,x:l.slice(last).trim()}))});return o.length>2?o.sort((a,b)=>a.t-b.t):null}
-function mGet(url,name){if(!MC[url]){const b=String(name||'Song').replace(/\.[^.]+$/,'').replace(/_/g,' ').trim(),i=b.indexOf(' - ');MC[url]={title:i>0?b.slice(i+3):b,artist:i>0?b.slice(0,i):'',cover:'',lines:null,plain:'',ly:'wait'};mLoad(url)}return MC[url]}
+function mGet(url,name){if(!MC[url]){const b=String(name||'Song').replace(/\.[^.]+$/,'').replace(/_/g,' ').trim(),i=b.indexOf(' - ');MC[url]={title:i>0?b.slice(i+3):b,artist:i>0?b.slice(0,i):'',cover:'',lines:null,plain:'',ly:'wait',_n:String(name||'')};mLoad(url)}return MC[url]}
 const dec=(a,e)=>{a=a.subarray?a:new Uint8Array(a);const l=e==0?'iso-8859-1':e==3?'utf-8':(e==2||(a[0]==254&&a[1]==255))?'utf-16be':'utf-16';return new TextDecoder(l).decode(a).replace(/\0/g,'').trim()};
 const skipZ=(f,i,e)=>{if(e==0||e==3){while(i<f.length&&f[i])i++;return i+1}while(i+1<f.length&&!(f[i]==0&&f[i+1]==0))i+=2;return i+2};
 async function id3(b,m){const h=new Uint8Array(await b.slice(0,10).arrayBuffer());if(h[0]!=73||h[1]!=68||h[2]!=51)return;const v=h[3],ss=(a,o)=>((a[o]&127)<<21)|((a[o+1]&127)<<14)|((a[o+2]&127)<<7)|(a[o+3]&127),sz=ss(h,6);
@@ -616,7 +615,7 @@ async function mLoad(url){const m=MC[url];try{const b=await(await fetch(url)).bl
   if(!m.lines&&!m.plain){try{const r=await(await fetch('https://lrclib.net/api/search?track_name='+encodeURIComponent(t)+(m.artist?'&artist_name='+encodeURIComponent(cln(m.artist)):''))).json(),x=r.find(y=>y.syncedLyrics)||r.find(y=>y.plainLyrics);if(x){m.lines=x.syncedLyrics?parseLrc(x.syncedLyrics):null;if(!m.lines)m.plain=x.plainLyrics||''}}catch(e){}}}
  m.ly='done';mDone(url)}
 function mDone(url){mcPaint(url);mpaint()}
-const lyH=m=>m.lines?m.lines.map((l,i)=>`<p data-i="${i}" data-t="${l.t}">${esc(l.x)||ic('music')}</p>`).join(''):m.plain?m.plain.split(/\r?\n/).map(l=>`<p class="pl">${esc(l)||'&nbsp;'}</p>`).join(''):`<p class="lyn">${m.ly=='wait'?'Looking for lyrics…':'No lyrics found for this song'}</p>`;
+const lyH=m=>m.lines?m.lines.map((l,i)=>`<p data-i="${i}" data-t="${l.t}">${esc(l.x)||ic('music')}</p>`).join(''):m.plain?m.plain.split(/\r?\n/).map(l=>`<p class="pl">${esc(l)||'&nbsp;'}</p>`).join(''):`<p class="lyn">${m.ly=='wait'?'Looking for lyrics…':'No lyrics found · tap to retry'}</p>`;
 function lyTick(box,m,t){if(!box||!m.lines)return;let k=-1;for(let i=0;i<m.lines.length;i++){if(m.lines[i].t<=t+.15)k=i;else break}if(box._k===k)return;box._k=k;[...box.children].forEach((e,i)=>e.classList.toggle('on',i==k));const e=box.children[k];if(e)box.scrollTo({top:e.offsetTop-box.clientHeight/2+e.clientHeight/2,behavior:'smooth'})}
 const cvH=m=>m.cover?`<img src="${m.cover}" alt="" onerror="this.remove()">`:'';
 /* chat music card */
@@ -635,7 +634,7 @@ const _fh3=fh;fh=function(f){return f.url&&f.type.startsWith('audio')&&!/^Voice 
 function mpaint(){const e=$('mdisc');if(!e||!$('music').classList.contains('on'))return;const t=N.t;if(!t||!t.url){e.innerHTML=ic('music');$('mar').textContent='';$('mly').innerHTML='';$('mbg').style.backgroundImage='none';return}
  const m=mGet(t.url,t.name),k=t.url+(m.cover?1:0)+(m.lines?m.lines.length:m.plain.length)+m.ly;$('mtt').textContent=m.title;$('mar').textContent=m.artist;
  if(e._k!==t.url+m.cover){e._k=t.url+m.cover;e.innerHTML=ic('music')+cvH(m);$('mbg').style.backgroundImage=m.cover?`url("${m.cover}")`:'none'}
- const y=$('mly');if(y._h!==k){y._h=k;y._k=-2;y.innerHTML=lyH(m);y.onclick=ev=>{const p=ev.target.closest('p[data-t]');if(p&&N.a.duration){N.a.currentTime=+p.dataset.t;nCast('seek',N.a.currentTime)}}}
+ const y=$('mly');if(y._h!==k){y._h=k;y._k=-2;y.innerHTML=lyH(m);y.onclick=ev=>{if(ev.target.closest('.lyn')&&m.ly!='wait'){mRetry(t.url);return}const p=ev.target.closest('p[data-t]');if(p&&N.a.duration){N.a.currentTime=+p.dataset.t;nCast('seek',N.a.currentTime)}}}
  lyTick(y,m,N.a.currentTime)}
 const _mu3=nMusicUI;nMusicUI=function(){_mu3();if(!$('music').classList.contains('on'))return;$('mplay').innerHTML=ic(N.a.paused?'play':'pause');mpaint()};
 N.a.addEventListener('timeupdate',()=>{if($('music').classList.contains('on'))mpaint()});
@@ -699,7 +698,7 @@ addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(!
 const NQ=[];
 function nqUI(){const e=$('mq');if(!e)return;e.innerHTML=NQ.length?NQ.map((f,i)=>`<div class="qi"><span>${esc(f.name.replace(/\.[^.]+$/,''))}</span><button class="ib" onclick="NQ.splice(${i},1);nqUI()">${ic('x')}</button></div>`).join(''):'<p class="hint" style="margin:0">Nothing queued</p>'}
 function nqAdd(fs){if(!fs.length)return;if(!N.t){nPick(fs.shift())}NQ.push(...fs);nqUI();hp('t')}
-N.a.addEventListener('ended',()=>{const f=NQ.shift();nqUI();if(f){nPick(f);setTimeout(()=>{if(N.a.paused)nToggle()},1800)}});
+N.a.addEventListener('ended',()=>{const f=NQ.shift();nqUI();if(f){nPick(f);nAutoPlay()}});
 function singT(){$('music').classList.toggle('sing');hp('t')}
 /* settings state */
 $('hpk').checked=on_('twhp');$('fxk').checked=on_('twfx');$('lpk').checked=(LS('twlp')==='1');nqUI();icons();
@@ -950,6 +949,121 @@ for(const n of['mkOffer','mkAnswer']){const o=window[n];if(typeof o!='function')
   try{await o.apply(this,arguments)}finally{busy=0}}}
 })();
 
+
+/* ===== liquid feel: spring squash-and-stretch for buttons and bubbles =====
+   Tiny damped-spring solver. It drives the independent CSS `scale` and `translate` properties,
+   so it never fights the `transform` used by swipe-to-reply. Pressing squashes the element
+   toward your finger, letting go makes it wobble back like a drop of liquid. */
+(function(){
+ if(window.lqKick)return;
+ const RM=matchMedia('(prefers-reduced-motion:reduce)');
+ const K=330,C=12.5,ST=new Map();let raf=0,last=0;
+ const get=el=>{let s=ST.get(el);if(!s){s={x:1,y:1,vx:0,vy:0,p:0,vp:0,tx:1,ty:1};ST.set(el,s)}return s};
+ function wake(){if(!raf){last=performance.now();raf=requestAnimationFrame(loop)}}
+ function loop(now){raf=0;const dt=Math.min(.032,Math.max(.001,(now-last)/1000));last=now;let go=false;
+  ST.forEach((s,el)=>{
+   s.vx+=(-K*(s.x-s.tx)-C*s.vx)*dt;s.x+=s.vx*dt;
+   s.vy+=(-K*(s.y-s.ty)-C*s.vy)*dt;s.y+=s.vy*dt;
+   s.vp+=(-K*s.p-C*s.vp)*dt;s.p+=s.vp*dt;
+   const rest=s.tx==1&&s.ty==1&&Math.abs(s.x-1)<.0015&&Math.abs(s.y-1)<.0015&&Math.abs(s.p)<.06&&Math.abs(s.vx)+Math.abs(s.vy)+Math.abs(s.vp)<.08;
+   if(rest){el.style.scale='';el.style.translate='';el.style.transformOrigin='';ST.delete(el)}
+   else{el.style.scale=s.x.toFixed(4)+' '+s.y.toFixed(4);el.style.translate='0 '+s.p.toFixed(2)+'px';go=true}});
+  if(go)raf=requestAnimationFrame(loop)}
+ function kick(el,o){if(!el||RM.matches)return;o=o||{};
+  if(o.delay){setTimeout(()=>kick(el,Object.assign({},o,{delay:0})),o.delay*1000);return}
+  const s=get(el);if(o.origin)el.style.transformOrigin=o.origin;
+  for(const k of ['x','y','p','vx','vy','vp','tx','ty'])if(o[k]!=null)s[k]=o[k];wake()}
+ window.lqKick=kick;
+ /* new messages land like a drop: wide and flat, then they rise and settle. Older ones ripple. */
+ window.lqDrop=function(bs,n){n=Math.min(n,4);
+  for(let i=0;i<n;i++){const el=bs[bs.length-n+i];if(!el)continue;
+   kick(el,{x:1.2,y:.55,p:20,vx:0,vy:0,vp:0,tx:1,ty:1,origin:el.classList.contains('me')?'100% 100%':'0% 100%',delay:i*.07})}
+  for(let i=1;i<=3;i++){const el=bs[bs.length-n-i];if(el)kick(el,{p:-9/i,vp:-60/i,delay:.05*i})}};
+ window.lqPop=function(el){kick(el,{x:.72,y:.72,tx:1,ty:1,origin:'0% 0%'})};
+ /* press = squash toward the finger, release = wobble back */
+ const SEL='.btn,.ib,.pb,.tb,.tgl,.seg button,.tabs button,.acs button,.cb,.mpl,nav button,.menu button,.it,.st,.row,.b,.pp>summary,.cr>summary,.ntl button';
+ const AMP=el=>el.matches('.row,.b')?[.985,.97]:el.matches('.btn,.pb,.tabs button,.menu button,.seg button,.st')?[.97,.9]:[.9,.88];
+ let cur=null;
+ addEventListener('pointerdown',e=>{if(e.button>0&&e.pointerType=='mouse')return;const el=e.target.closest&&e.target.closest(SEL);if(!el||el.disabled)return;
+  const r=el.getBoundingClientRect(),px=Math.min(1,Math.max(0,(e.clientX-r.left)/Math.max(1,r.width))),py=Math.min(1,Math.max(0,(e.clientY-r.top)/Math.max(1,r.height))),a=AMP(el);
+  cur=el;kick(el,{tx:a[0],ty:a[1],origin:(px*100).toFixed(0)+'% '+(py*100).toFixed(0)+'%'})},{passive:true,capture:true});
+ const rel=()=>{if(!cur)return;const el=cur;cur=null;const s=ST.get(el);kick(el,{tx:1,ty:1,vx:(s?s.vx:0)+1.6,vy:(s?s.vy:0)-1.2})};
+ ['pointerup','pointercancel','dragstart'].forEach(t=>addEventListener(t,rel,{passive:true,capture:true}));
+ addEventListener('scroll',rel,{passive:true,capture:true});
+})();
+
+/* ===== shared-song sync: loading state until everyone has the song, and better song matching ===== */
+function nSyncState(){
+ const t=N.t,inc=Object.values(N.inc||{}).find(Boolean);
+ if(inc)return{busy:1,pct:Math.round(inc.got/inc.n*100),name:inc.name,dir:'in'};
+ if(t&&t.own){N._d=N._d||{};
+  const L=nTargets().filter(c=>{if(N.have[c.id]===t.id)return false;
+   if(N.prog[c.id]>=100){const k=t.id+c.id;if(!N._d[k])N._d[k]=Date.now();if(Date.now()-N._d[k]>15000)return false}
+   return true});
+  if(L.length)return{busy:1,pct:Math.round(L.reduce((a,c)=>a+(N.prog[c.id]>=0?Math.min(N.prog[c.id],99):0),0)/L.length),name:t.name,dir:'out',n:L.length}}
+ return{busy:0}}
+const _mu9=nMusicUI;
+nMusicUI=function(){_mu9();const m=$('music');if(!m||!m.classList.contains('on'))return;
+ const y=nSyncState();N._busy=!!y.busy;m.classList.toggle('syncing',!!y.busy);
+ const b=$('mplay'),sk=$('mseek'),sy=$('msy');b.disabled=!!y.busy;sk.disabled=!!y.busy;
+ if(y.busy){b.innerHTML='<i class="spn"></i>';sy.hidden=false;sy.firstElementChild.style.width=Math.max(4,y.pct)+'%';sy.lastElementChild.textContent=y.pct+'%';
+  if(y.dir=='in'&&(!N.t||!N.t.url))$('mtt').textContent=String(y.name||'Song').replace(/\s*[\(\[][^\)\]]*[\)\]]/g,'').trim()||'Song'}
+ else sy.hidden=true};
+setInterval(()=>{if(N._busy&&!document.hidden)nMusicUI()},250);
+const _nt9=nToggle;
+nToggle=function(){if(N.a.paused&&N.t&&nSyncState().busy){const t=Date.now();if(t-(N._w||0)>2500){N._w=t;nToast('[warn] Syncing with everyone…')}return}_nt9()};
+function nAutoPlay(){let n=0;const w=()=>{if(!N.t)return;if(nSyncState().busy&&n++<300){setTimeout(w,300);return}if(N.a.paused)nToggle()};setTimeout(w,600)}
+const _nrx9=nrx;nrx=async function(c,o){const r=await _nrx9(c,o);if(o&&(o.t=='nmus'||o.t=='nmc'||o.t=='nplay'))nMusicUI();return r};
+
+/* --- matching: tags first (MP3/M4A/FLAC), then a scored lookup using duration, title and artist --- */
+const mSim=(a,b)=>{a=nrm(a);b=nrm(b);if(!a||!b)return 0;if(a==b)return 1;if(a.includes(b)||b.includes(a))return .8;let h=0;const x=new Set(a.match(/.{1,2}/g)||[]);(b.match(/.{1,2}/g)||[]).forEach(p=>{if(x.has(p))h++});return h/Math.max(1,Math.max(a.length,b.length)/2)*.6};
+const mClean=t=>String(t||'').replace(/\.[a-z0-9]{2,4}$/i,'').replace(/_+/g,' ').replace(/^\s*\d{1,3}\s*[-.)]\s+/,'')
+ .replace(/[\(\[][^\)\]]*\b(official|video|audio|lyrics?|visuali[sz]er|remaster(ed)?|hd|hq|4k|mv|explicit|clean|live|version)\b[^\)\]]*[\)\]]/gi,' ')
+ .replace(/\b(official\s*(music\s*)?(video|audio)|lyrics?(\s*video)?|audio|hd|hq|4k|320\s*kbps|remaster(ed)?(\s*\d{4})?|explicit|visuali[sz]er)\b/gi,' ')
+ .replace(/\s*[\(\[]?\b(feat\.?|ft\.?|featuring)\b[^\)\]]*[\)\]]?/gi,' ').replace(/\s*-\s*topic\b/i,'').replace(/\s+/g,' ').trim();
+const mDur=url=>new Promise(r=>{const a=new Audio();a.preload='metadata';a.onloadedmetadata=()=>r(a.duration||0);a.onerror=()=>r(0);a.src=url;setTimeout(()=>r(0),7000)});
+const mFetch=async(u,ms)=>{for(let i=0;i<2;i++){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms||8000);try{const r=await fetch(u,{signal:ac.signal});clearTimeout(t);if(r.ok)return await r.json()}catch(e){clearTimeout(t)}}return null};
+/* M4A / MP4 tags */
+function mp4tags(u,m){const dv=new DataView(u.buffer,u.byteOffset,u.byteLength),T=(o)=>String.fromCharCode(u[o],u[o+1],u[o+2],u[o+3]);
+ const walk=(s,e,d)=>{let p=s;while(p+8<=e){let sz=dv.getUint32(p),ty=T(p+4),h=8;if(sz==1){sz=Number(dv.getBigUint64(p+8));h=16}if(sz<h||p+sz>e+1)break;const b=p+h,en=p+sz;
+  if(ty=='moov'||ty=='udta'||ty=='ilst')walk(b,en,d+1);else if(ty=='meta')walk(b+4,en,d+1);
+  else if(d>=2&&en-b>16){let q=b;while(q+8<=en){const ds=dv.getUint32(q),dt=T(q+4);if(dt=='data'&&ds>16){const pl=u.subarray(q+16,q+ds);
+    if(ty=='\xA9nam'&&!m._t)m.title=new TextDecoder().decode(pl);else if(ty=='\xA9ART'&&!m._a)m.artist=new TextDecoder().decode(pl);
+    else if(ty=='covr'&&!m.cover&&pl.length>200)m.cover=URL.createObjectURL(new Blob([pl],{type:pl[0]==137?'image/png':'image/jpeg'}));break}q+=Math.max(8,ds)}}
+  p=en}};
+ walk(0,u.length,0)}
+/* FLAC tags */
+function flactags(u,m){if(u[0]!=102||u[1]!=76||u[2]!=97||u[3]!=67)return;let p=4;const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);
+ while(p+4<u.length){const last=u[p]&128,ty=u[p]&127,len=(u[p+1]<<16)|(u[p+2]<<8)|u[p+3];p+=4;const b=u.subarray(p,p+len);
+  if(ty==4){const d=new DataView(b.buffer,b.byteOffset,b.byteLength);let o=4+d.getUint32(0,true);const n=d.getUint32(o,true);o+=4;for(let i=0;i<n&&o+4<=b.length;i++){const l=d.getUint32(o,true);o+=4;const kv=new TextDecoder().decode(b.subarray(o,o+l));o+=l;const e=kv.indexOf('=');if(e<0)continue;const k=kv.slice(0,e).toUpperCase(),v=kv.slice(e+1);if(k=='TITLE')m.title=v;else if(k=='ARTIST')m.artist=v}}
+  else if(ty==6&&!m.cover){const d=new DataView(b.buffer,b.byteOffset,b.byteLength);let o=4;const ml=d.getUint32(o);o+=4;const mt=new TextDecoder().decode(b.subarray(o,o+ml));o+=ml;const dl=d.getUint32(o);o+=4+dl+16;const il=d.getUint32(o);o+=4;const im=b.subarray(o,o+il);if(im.length>200)m.cover=URL.createObjectURL(new Blob([im],{type:/^image\//.test(mt)?mt:'image/jpeg'}))}
+  p+=len;if(last)break}}
+mLoad=async function(url){const m=MC[url];
+ try{const bl=await(await fetch(url)).blob();await id3(bl,m);
+  if(!m.cover||m.title===undefined||!m.artist){const head=new Uint8Array(await bl.slice(0,12).arrayBuffer()),ft=String.fromCharCode(head[4],head[5],head[6],head[7]);
+   if(ft=='ftyp'&&bl.size<80e6){m._t=m.title!==mFromName(m).title;m._a=!!m.artist;mp4tags(new Uint8Array(await bl.arrayBuffer()),m)}
+   else if(head[0]==102&&head[1]==76&&head[2]==97&&head[3]==67)flactags(new Uint8Array(await bl.slice(0,Math.min(bl.size,12e6)).arrayBuffer()),m)}}catch(e){}
+ mDone(url);
+ const dur=await mDur(url),from=mFromName(m),cands=[];const add=(t,a)=>{t=mClean(t);a=mClean(a);if(t&&!cands.some(x=>x.t==t&&x.a==a))cands.push({t,a})};
+ add(m.title,m.artist);add(from.title,from.artist);if(from.artist){add(from.artist,from.title)}add(m.title,'');add(from.title,'');
+ /* cover + artist: iTunes, scored */
+ if((!m.cover||!m.artist)&&cands.length){let best=null;
+  for(const c of cands.slice(0,3)){const r=await mFetch('https://itunes.apple.com/search?entity=song&limit=8&term='+encodeURIComponent((c.a?c.a+' ':'')+c.t));
+   for(const y of(r&&r.results)||[]){let sc=mSim(y.trackName,c.t)*4+(c.a?mSim(y.artistName,c.a)*2:0);if(dur&&y.trackTimeMillis){const d=Math.abs(y.trackTimeMillis/1000-dur);sc+=d<=3?3:d<=8?1:-2}if(!best||sc>best.sc)best={sc,y}}
+   if(best&&best.sc>=7)break}
+  if(best&&best.sc>=4.5){const y=best.y;if(!m.cover&&y.artworkUrl100)m.cover=y.artworkUrl100.replace(/\d+x\d+bb/,'600x600bb');if(!m.artist)m.artist=y.artistName;m._itn=y}
+  mDone(url)}
+ /* lyrics: LRCLIB, preferring synced lyrics whose length matches the song */
+ await mLyrics(url,m,cands,dur);m.ly='done';mDone(url)};
+function mFromName(m){const b=String(m._n||'').replace(/\.[^.]+$/,'').replace(/_/g,' ').trim(),i=b.indexOf(' - ');return{title:i>0?b.slice(i+3):b,artist:i>0?b.slice(0,i):''}}
+async function mLyrics(url,m,cands,dur){if(m.lines||m.plain)return;let best=null;m.net=0;
+ const pick=(arr,c)=>{for(const y of arr||[]){if(!y.syncedLyrics&&!y.plainLyrics)continue;let sc=(y.syncedLyrics?3:0)+mSim(y.trackName,c.t)*4+(c.a?mSim(y.artistName,c.a)*2:0);if(dur&&y.duration){const d=Math.abs(y.duration-dur);sc+=d<=3?4:d<=8?1.5:-3}if(!best||sc>best.sc)best={sc,y}}};
+ for(const c of cands.slice(0,4)){
+  let r=await mFetch('https://lrclib.net/api/search?track_name='+encodeURIComponent(c.t)+(c.a?'&artist_name='+encodeURIComponent(c.a):''));if(r===null)m.net=1;pick(r,c);
+  if(!best||best.sc<7){r=await mFetch('https://lrclib.net/api/search?q='+encodeURIComponent((c.a?c.a+' ':'')+c.t));if(r===null)m.net=1;pick(r,c)}
+  if(best&&best.sc>=8)break}
+ if(best&&best.sc>=4){const y=best.y;m.lines=y.syncedLyrics?parseLrc(y.syncedLyrics):null;if(!m.lines)m.plain=y.plainLyrics||''}}
+function mRetry(url){const m=MC[url];if(!m)return;m.ly='wait';m.lines=null;m.plain='';mDone(url);mLoad(url)}
 
 /* ===== sound pack: "UI SFX" soft set by Romain Simon (CC0), played through WebAudio.
    The old synthesized tones stay as a fallback if a sample cannot load. ===== */

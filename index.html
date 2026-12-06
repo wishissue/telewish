@@ -69,8 +69,8 @@ window.twApply=function(){var m=L("twmode","auto"),d=m=="dark"||(m=="auto"&&mq.m
 <div id="tst"></div>
 <div id="call"><button id="cmin" onclick="CALL.min=1;callUI()" data-i="down" title="Minimize" aria-label="Minimize"></button><span id="cav2"></span><h2 id="cn2"></h2><div id="cst2"></div><div id="cbt"></div></div><div id="cpill" onclick="CALL.min=0;callUI()"></div>
 <section class="view" id="studio">
- <div class="bar"><button class="ib" onclick="go('settings')" data-i="back"></button><b>Emoji &amp; stickers</b></div>
- <div class="sheet"><div class="tabs sc" id="stt"></div><div id="stb"></div></div>
+ <div class="bar"><button class="ib" onclick="go('settings')" data-i="back" aria-label="Back"></button><div class="tabs sc" id="stt"></div><button class="ib" id="spl" onclick="newPk(stk=='sk'?'sticker':'emoji')" data-i="plus" title="New pack" aria-label="New pack"></button></div>
+ <div class="sheet"><div id="stb"></div></div>
 </section>
 
 <section class="view" id="nearby">
@@ -91,7 +91,7 @@ window.twApply=function(){var m=L("twmode","auto"),d=m=="dark"||(m=="auto"&&mq.m
  <div class="mbg" id="mbg"></div>
  <div class="bar"><button class="ib" onclick="nMusicBack()" data-i="back" aria-label="Back"></button><b>Listen</b><div class="nst" title="Listeners"><span data-i="group"></span><b id="mcnt">0</b></div><span id="mtg" hidden></span></div>
  <div class="sheet mps"><div class="mcv" id="mdisc"></div>
-  <div class="mmeta"><b id="mtt">No song yet</b><span id="mar"></span><small id="mst"></small></div>
+  <div class="mmeta"><b id="mtt">No song yet</b><span id="mar"></span><small id="mst"></small><div class="msy" id="msy" hidden><i></i><span></span></div></div>
   <input type="range" id="mseek" min="0" max="1000" value="0" oninput="nSeek(this.value)" onchange="nCast('seek',N.a.currentTime)"><div class="mtm"><span id="mcur">0:00</span><span id="mdur">0:00</span></div>
   <div class="mctl"><button class="ib" onclick="$('maf').click()" data-i="music" title="Choose song" aria-label="Choose song"></button><button class="mpl" id="mplay" onclick="nToggle()" aria-label="Play or pause"></button><button class="ib" onclick="singT()" data-i="lyrics" title="Sing along" aria-label="Sing along"></button></div>
   <input type="file" id="maf" accept="audio/*" hidden onchange="nPick(this.files[0]);this.value=''">
