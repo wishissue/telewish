@@ -1,0 +1,103 @@
+/* m3.css — v20 polish layer: Material 3 Expressive pieces, blurred scrims, centring fixes, transfer cards.
+   Loaded after style.css so it only refines. Colours come from the existing theme tokens. */
+
+/* ---------- blurred backdrops behind pop-ups the person cannot work behind ---------- */
+#dlg,#pdlg,#zoom,#pc,#ob{
+  background:color-mix(in srgb,var(--bg) 34%,transparent);
+  -webkit-backdrop-filter:blur(16px) saturate(1.15);backdrop-filter:blur(16px) saturate(1.15)}
+:root[data-mode=dark] #dlg,:root[data-mode=dark] #pdlg,:root[data-mode=dark] #zoom,:root[data-mode=dark] #pc,:root[data-mode=dark] #ob{background:color-mix(in srgb,#000 38%,transparent)}
+#pc.on,#ob.on{animation:m3fade .22s var(--ease)}
+#pc.on .pcc,#ob.on .pcc{animation:m3up .5s var(--spring)}
+#dlg .card,#pdlg .card{transform:scale(.94);transition:transform .35s var(--spring)}
+#dlg.on .card,#pdlg.on .card{transform:none}
+@keyframes m3fade{from{opacity:0}}
+@keyframes m3up{from{transform:translateY(28px) scale(.98);opacity:.4}}
+
+/* menus: a scrim over everything else, the menu (and the message it belongs to) stays sharp */
+.m3scrim{position:absolute;inset:0;z-index:4;background:color-mix(in srgb,var(--bg) 30%,transparent);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:m3fade .18s var(--ease)}
+.menu{z-index:6;box-shadow:0 8px 28px rgba(0,0,0,.14)}
+.b.sel{position:relative;z-index:5}
+
+/* ---------- centring: icons and labels sit in the middle of their buttons ---------- */
+.tabs button,.seg button,.acs button,.btn,.pb,.cb,.st{display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.1}
+.tabs button svg.i,.tabs button img,.btn svg.i{flex:none;margin:0}
+.tabs button img.ce{height:26px;width:26px}
+.tabs.sc{justify-content:safe center}
+.tabs.sc button{min-width:56px}
+.it{line-height:1;text-align:center}
+.it img{display:block;margin:auto}
+.pa{align-items:center;justify-content:center}
+.nst{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.pkc .rw{align-items:center}
+#studio .sheet>.pkc.imp>.rw{justify-content:center}
+
+/* listener rows in Listen together line up with their icon */
+.qh .np{margin-top:6px;padding:6px 10px}
+.qh .np:first-child{margin-top:0}
+.qh>.ht{margin-top:12px}
+.qh .np .pill{margin-left:auto}
+
+/* ---------- shapes, loading indicator, wavy progress ---------- */
+.m3s{position:relative;display:inline-grid;place-items:center;flex:none}
+.m3s svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.m3s>svg>path{fill:var(--ac-c)}
+.m3s .m3c{position:relative;color:var(--on-ac-c);line-height:0;display:grid;place-items:center}
+.m3s.big .m3c svg.i{width:46px;height:46px}
+.m3s.big svg{width:100%;height:100%}
+.m3s .m3c svg{position:static;width:auto;height:auto}
+.m3l{display:inline-grid;place-items:center;flex:none;vertical-align:middle}
+.m3l svg{width:100%;height:100%;overflow:visible}
+.m3l>svg>path{fill:var(--ac)}
+.m3l.ct{border-radius:50%;background:var(--ac-c)}.m3l.ct svg{width:62%;height:62%}.m3l.ct>svg>path{fill:var(--on-ac-c)}
+.mpl .m3l>svg>path,.b.me .m3l>svg>path{fill:currentColor}
+.mpl{color:var(--on-ac)}
+
+.wy{--wc:var(--ac);--wt:var(--ac-c);position:relative;height:16px;width:100%;--p:0%}
+.wy .wyr{position:absolute;left:min(calc(var(--p) + 6px),calc(100% - 8px));right:8px;top:6px;height:4px;border-radius:99px;background:var(--wt);transition:left .2s var(--ease)}
+.wy::after{content:"";position:absolute;right:0;top:6px;width:4px;height:4px;border-radius:50%;background:var(--wc)}
+.wy .wyc{position:absolute;inset:0;clip-path:inset(-4px calc(100% - var(--p)) -4px 0);transition:clip-path .2s var(--ease)}
+.wy svg{display:block;width:100%;height:100%;overflow:hidden}
+.wy path{fill:none;stroke:var(--wc);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;animation:m3wave 1.1s linear infinite}
+.wy.flat path,.wy.still path{animation:none}
+@keyframes m3wave{to{transform:translateX(-18px)}}
+.b.me .wy,.mpl .wy{--wc:var(--on-ac);--wt:color-mix(in srgb,var(--on-ac) 30%,transparent)}
+
+/* ---------- a transfer in the chat ---------- */
+.xf{display:flex;align-items:center;gap:12px;min-width:min(250px,64vw);padding:2px 0}
+.xf .xi{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;flex:none;background:color-mix(in srgb,currentColor 12%,transparent);line-height:0}
+.xf .xi svg.i{width:24px;height:24px}
+.xf .xm{flex:1;min-width:0}
+.xf .xm b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:1px}
+.xf .xm small{display:block;opacity:.75;font-size:12px;font-weight:600;margin-bottom:6px}
+.xf.cx .xm small{margin:0}
+.xf .xc{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:0;flex:none;cursor:pointer;background:color-mix(in srgb,currentColor 14%,transparent);color:inherit;line-height:0}
+.xf .xc svg.i{width:20px;height:20px}
+.xf .xc:active{transform:scale(.92)}
+#xr .xrc{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:0;background:var(--sf);color:var(--tx);margin-left:2px;cursor:pointer;line-height:0;pointer-events:auto}
+#xr .xrc svg.i{width:18px;height:18px}
+#xr.on{pointer-events:auto}
+
+/* Listen together: sync progress */
+.msy{gap:10px}
+.msy .mpt{font:700 12px var(--ff);color:var(--mu);white-space:nowrap;min-width:0}
+.msy .wy{flex:1;min-width:60px}
+.msy .mcx{flex:none;margin:-4px -4px -4px 0}
+.mpl{position:relative}
+.mpl.on{border-radius:var(--r-card)}
+
+/* ---------- empty states ---------- */
+.m3e{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;margin:auto;padding:36px 28px;max-width:340px}
+.m3e .m3s{margin-bottom:14px}
+.m3e b{font:800 22px var(--ff);letter-spacing:-.01em}
+.m3e p{margin:0;color:var(--mu);font-size:14px;line-height:1.45}
+.m3e .m3a{display:flex;flex-direction:column;gap:8px;margin-top:18px;width:min(260px,100%)}
+.m3e .m3a .btn{margin:0}
+#list .m3e{margin-top:9dvh}
+.msgs .m3e{min-height:60%;justify-content:center}
+#emp>div{display:flex;flex-direction:column;align-items:center}
+#emp .m3s{margin-bottom:16px}
+
+@media (prefers-reduced-motion:reduce){
+  .wy path,#pc.on,#ob.on,#pc.on .pcc,#ob.on .pcc,.m3scrim{animation:none!important}
+}

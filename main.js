@@ -78,10 +78,10 @@ async function tx(c,o){if(!c.dc||c.dc.readyState!='open')return;let s=JSON.strin
 async function rx(c,s){if(typeof s!='string'||(key&&!s.startsWith('E:')))return;if(s.startsWith('E:')){if(!key)return;try{const[a,b]=s.slice(2).split('.');s=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(a)},key,unb(b)))}catch(e){return}}
  const o=rxStrict(rxClean(JSON.parse(s),c),c);if(!o)return;const v=cur==c&&$('chat').classList.contains('on');
  if(o.t=='m'){c.msgs.push({id:o.id,m:o.m,me:0,reply:o.reply,ce:cl(o.ce),poll:pcl(o.poll)});tx(c,{t:'ack',id:o.id});sound('r');if(v){renderMsgs();markRead()}else c.unread=(c.unread||0)+1;c.typing=0;status();draw()}
- else if(o.t=='f')fRx(c,o,v);else if(o.t=='fc')fcRx(c,o,v);else if(o.t=='fa')fAcc(c,o,1);else if(o.t=='fx')fAcc(c,o,0);
+ else if(o.t=='f')fRx(c,o,v);else if(o.t=='fc')fcRx(c,o,v);else if(o.t=='fa')fAcc(c,o,1);else if(o.t=='fx')fAcc(c,o,0);else if(o.t=='fcx'&&window.fCancelRx)fCancelRx(c,o);
  else if(o.t=='re'){const x=c.msgs.find(m=>m.id==o.id);if(x&&(!o.k||(/^(heart|up|happy|sad|c:[a-z0-9_]{1,24})$/.test(o.k)||/^u:\p{Extended_Pictographic}\uFE0F?$/u.test(o.k)))){x.re=x.re||{};x.re.them=o.k;if(o.cd&&okImg(o.cd)){x.rcd=x.rcd||{};x.rcd[o.k]=o.cd}}if(v)renderMsgs()}
  else if(o.t=='ed'){const x=c.msgs.find(m=>m.id==o.id);if(x){x.m=o.m;x.edited=1}if(v)renderMsgs();draw()}
- else if(o.t=='del'){const x=c.msgs.find(m=>m.id==o.id);if(x){x.del=1;x.m=''}if(v)renderMsgs();draw()}
+ else if(o.t=='del'){if(window.fKill)fKill(c,o.id,0);const x=c.msgs.find(m=>m.id==o.id);if(x){x.del=1;x.m=''}if(v)renderMsgs();draw()}
  else if(o.t=='call')callRx(c,o);else if(/^n[a-z]+$/.test(o.t)&&window.nrx)nrx(c,o);else if(o.t=='sg')sgRx(c,o);else if(o.t=='bd')bdRx(c,o);else if(o.t=='pv'){const x=c.msgs.find(m=>m.id==o.id);if(x&&x.poll&&Array.isArray(o.v)){x.pv=x.pv||{me:[],them:[]};x.pv.them=[...new Set(o.v.map(Number).filter(n=>n>=0&&n<x.poll.o.length))].slice(0,x.poll.multi?8:1);if(v)renderMsgs();draw()}}else if(o.t=='pc'){const x=c.msgs.find(m=>m.id==o.id);if(x&&x.poll&&!x.me){x.closed=1;if(v)renderMsgs()}}else if(o.t=='ty'){c.typing=1;status();clearTimeout(c.tt);c.tt=setTimeout(()=>{c.typing=0;status()},2000)}
  else if(o.t=='ack'){const x=c.msgs.find(m=>m.id==o.id);if(x&&x.st=='s')x.st='d';if(v)renderMsgs()}
  else if(o.t=='rd'){c.msgs.forEach(x=>{if(x.me)x.st='r'});if(v)renderMsgs()}
@@ -437,7 +437,7 @@ function nMusicUI(){if(!$('music').classList.contains('on'))return;const t=N.t,a
  $('mtt').textContent=t?t.name:'No song yet';$('mst').textContent=t?(a.paused?'Paused':'Playing in sync'):'Choose a song to share and play together';
  $('mdisc').classList.toggle('spin',!!t&&!a.paused);nSet('mplay',a.paused?ic('play')+'Play':ic('pause')+'Pause');
  if(a.duration&&document.activeElement!==$('mseek'))$('mseek').value=a.currentTime/a.duration*1000;$('mcur').textContent=mfmt(a.currentTime);$('mdur').textContent=mfmt(a.duration);
- const all=nTargets();nSet('mlist',all.length?all.map(c=>`<div class="np">${av(c.name,34,c.pic)}<div class="m"><b>${esc(c.name)}</b></div><span class="pill ${t&&N.have[c.id]==t.id?'ok':'wt'}">${!t?'Ready':N.have[c.id]==t.id?'In sync':N.prog[c.id]>=0&&N.prog[c.id]<100?'Sending '+N.prog[c.id]+'%':'Waiting'}</span></div>`).join(''):'<p class="hint" style="margin:0">No one yet</p>')}
+ const all=nTargets();nSet('mlist',window.mlistHtml?mlistHtml(all,t):'')}
 async function nrx(c,o){
  if(o.t=='nping'){if(o.k=='p')tx(c,{t:'nping',k:'q',ts:o.ts});else if(o.k=='q'){N.rtt[c.id]=Date.now()-o.ts}}
  else if(o.t=='nmus'){if(!(o.size>0&&isFinite(o.size)&&o.n>0&&o.n<=1e7))return;N.inc[c.id]={id:String(o.id),n:o.n,got:0,parts:[],name:String(o.name||'Song').slice(0,80),type:/^audio\//.test(o.type)?o.type:'audio/mpeg'};nToast('[music] '+c.name+' is sharing a song…')}
@@ -785,7 +785,7 @@ function rxClean(o,c){
   case 'ed':if(typeof o.m!='string'||mine(o.id))return null;o.m=o.m.slice(0,4000);break;
   case 'del':if(mine(o.id))return null;break;
   case 'f':{if(has(o.id))return null;c.inc=c.inc||{};if(Object.keys(c.inc).length>=6||Object.keys(c.pend||{}).length>=20)return null;
-   const n=Math.floor(+o.n),sz=+o.size;if(!(n>=1&&isFinite(n))||!(sz>=0&&isFinite(sz))||n*12000<sz)return null;o.n=n;o.size=sz;
+   const n=Math.floor(+o.n),sz=+o.size;if(!(n>=1&&isFinite(n))||!(sz>=0&&isFinite(sz))||n*65000<sz)return null;o.n=n;o.size=sz;
    o.name=typeof o.name=='string'&&o.name?o.name.slice(0,200):'file';
    o.type=typeof o.type=='string'&&/^[\w.+-]{1,60}\/[\w.+-]{1,60}$/.test(o.type)?o.type:'application/octet-stream';
    o.dur=Math.max(0,Math.min(3600,Math.floor(+o.dur)||0));o.sk=o.sk?1:0;break}
@@ -957,7 +957,7 @@ for(const n of['mkOffer','mkAnswer']){const o=window[n];if(typeof o!='function')
 (function(){
  if(window.lqKick)return;
  const RM=matchMedia('(prefers-reduced-motion:reduce)');
- const K=330,C=12.5,ST=new Map();let raf=0,last=0;
+ const K=560,C=36,ST=new Map();let raf=0,last=0;
  const get=el=>{let s=ST.get(el);if(!s){s={x:1,y:1,vx:0,vy:0,p:0,vp:0,tx:1,ty:1};ST.set(el,s)}return s};
  function wake(){if(!raf){last=performance.now();raf=requestAnimationFrame(loop)}}
  function loop(now){raf=0;const dt=Math.min(.032,Math.max(.001,(now-last)/1000));last=now;let go=false;
@@ -975,19 +975,19 @@ for(const n of['mkOffer','mkAnswer']){const o=window[n];if(typeof o!='function')
   for(const k of ['x','y','p','vx','vy','vp','tx','ty'])if(o[k]!=null)s[k]=o[k];wake()}
  window.lqKick=kick;
  /* new messages land like a drop: wide and flat, then they rise and settle. Older ones ripple. */
- window.lqDrop=function(bs,n){n=Math.min(n,4);
+ window.lqDrop=function(bs,n){n=Math.min(n,3);
   for(let i=0;i<n;i++){const el=bs[bs.length-n+i];if(!el)continue;
-   kick(el,{x:1.2,y:.55,p:20,vx:0,vy:0,vp:0,tx:1,ty:1,origin:el.classList.contains('me')?'100% 100%':'0% 100%',delay:i*.07})}
-  for(let i=1;i<=3;i++){const el=bs[bs.length-n-i];if(el)kick(el,{p:-9/i,vp:-60/i,delay:.05*i})}};
- window.lqPop=function(el){kick(el,{x:.72,y:.72,tx:1,ty:1,origin:'0% 0%'})};
+   kick(el,{x:1.035,y:.93,p:9,vx:0,vy:0,vp:0,tx:1,ty:1,origin:el.classList.contains('me')?'100% 100%':'0% 100%',delay:i*.05})}
+  for(let i=1;i<=2;i++){const el=bs[bs.length-n-i];if(el)kick(el,{p:-3/i,vp:-18/i,delay:.04*i})}};
+ window.lqPop=function(el){kick(el,{x:.9,y:.9,tx:1,ty:1,origin:'0% 0%'})};
  /* press = squash toward the finger, release = wobble back */
  const SEL='.btn,.ib,.pb,.tb,.tgl,.seg button,.tabs button,.acs button,.cb,.mpl,nav button,.menu button,.it,.st,.row,.b,.pp>summary,.cr>summary,.ntl button';
- const AMP=el=>el.matches('.row,.b')?[.985,.97]:el.matches('.btn,.pb,.tabs button,.menu button,.seg button,.st')?[.97,.9]:[.9,.88];
+ const AMP=el=>el.matches('.row,.b')?[.992,.985]:el.matches('.btn,.pb,.tabs button,.menu button,.seg button,.st')?[.985,.94]:[.94,.94];
  let cur=null;
- addEventListener('pointerdown',e=>{if(e.button>0&&e.pointerType=='mouse')return;const el=e.target.closest&&e.target.closest(SEL);if(!el||el.disabled)return;
+ addEventListener('pointerdown',e=>{if(e.button>0&&e.pointerType=='mouse')return;const el=e.target.closest&&e.target.closest(SEL);if(!el||el.disabled||el.hasAttribute('data-sq'))return;
   const r=el.getBoundingClientRect(),px=Math.min(1,Math.max(0,(e.clientX-r.left)/Math.max(1,r.width))),py=Math.min(1,Math.max(0,(e.clientY-r.top)/Math.max(1,r.height))),a=AMP(el);
   cur=el;kick(el,{tx:a[0],ty:a[1],origin:(px*100).toFixed(0)+'% '+(py*100).toFixed(0)+'%'})},{passive:true,capture:true});
- const rel=()=>{if(!cur)return;const el=cur;cur=null;const s=ST.get(el);kick(el,{tx:1,ty:1,vx:(s?s.vx:0)+1.6,vy:(s?s.vy:0)-1.2})};
+ const rel=()=>{if(!cur)return;const el=cur;cur=null;const s=ST.get(el);kick(el,{tx:1,ty:1,vx:(s?s.vx:0)+.5,vy:(s?s.vy:0)-.35})};
  ['pointerup','pointercancel','dragstart'].forEach(t=>addEventListener(t,rel,{passive:true,capture:true}));
  addEventListener('scroll',rel,{passive:true,capture:true});
 })();
@@ -1006,7 +1006,7 @@ const _mu9=nMusicUI;
 nMusicUI=function(){_mu9();const m=$('music');if(!m||!m.classList.contains('on'))return;
  const y=nSyncState();N._busy=!!y.busy;m.classList.toggle('syncing',!!y.busy);
  const b=$('mplay'),sk=$('mseek'),sy=$('msy');b.disabled=!!y.busy;sk.disabled=!!y.busy;
- if(y.busy){b.innerHTML='<i class="spn"></i>';sy.hidden=false;sy.firstElementChild.style.width=Math.max(4,y.pct)+'%';sy.lastElementChild.textContent=y.pct+'%';
+ if(y.busy){nSet(b,window.m3?m3.loader(30):'<i class="spn"></i>');sy.hidden=false;if(window.syPaint)syPaint(y);
   if(y.dir=='in'&&(!N.t||!N.t.url))$('mtt').textContent=String(y.name||'Song').replace(/\s*[\(\[][^\)\]]*[\)\]]/g,'').trim()||'Song'}
  else sy.hidden=true};
 setInterval(()=>{if(N._busy&&!document.hidden)nMusicUI()},250);

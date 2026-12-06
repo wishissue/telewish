@@ -166,3 +166,9 @@ App by [@wishismachine](https://github.com/wishissue).
 Telewish is licensed under the GNU GPL v3. See [LICENSE](LICENSE) for the full text.
 
 Made for good conversations.
+
+## v20 notes
+
+- **File transfer** (`transfer.js`): binary frames over the data channel, event-driven backpressure, cancel from both ends, deleting a message stops its transfer. Rules R1–R8 are listed at the top of the file.
+- **Listen together** (`sync.js`): one shared, versioned play state plus a measured clock between devices; the button is drawn from that state, not from the audio element.
+- **Material 3 Expressive** (`m3.js`, `m3.css`): shapes, morphing loader, wavy progress, blurred scrims, empty states, and the "squeeze" effect for a few special buttons. Shape and progress code is ported from [dinoy-raj/material-3-expressive-skill](https://github.com/dinoy-raj/material-3-expressive-skill) (MIT).

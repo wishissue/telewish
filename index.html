@@ -13,7 +13,7 @@
 window.twApply=function(){var m=L("twmode","auto"),d=m=="dark"||(m=="auto"&&mq.matches),e=document.querySelector("meta[name=theme-color]");R.dataset.mode=d?"dark":"light";R.dataset.accent=L("twaccent","blue");if(e)e.content=d?"#1A1210":"#FBF6EE"};twApply();if(mq.addEventListener)mq.addEventListener("change",twApply)})();</script>
 <link rel="preload" href="fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="telewish.svg" type="image/svg+xml"><link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="m3.css">
 </head><body>
 <div id="app">
 <section class="view on" id="home">
@@ -127,6 +127,6 @@ window.twApply=function(){var m=L("twmode","auto"),d=m=="dark"||(m=="auto"&&mq.m
 <div id="pc" onclick="if(event.target==this)pcClose()"><div class="pcc" id="pcb"></div></div>
 <div id="ob"><div class="pcc" id="obb"></div></div>
 
-<script src="main.js"></script>
+<script src="main.js"></script><script src="m3.js"></script><script src="transfer.js"></script><script src="sync.js"></script>
 <script>if("serviceWorker"in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body></html>
