@@ -82,7 +82,13 @@
     try { ch.binaryType = 'arraybuffer'; ch.bufferedAmountLowThreshold = LOW; } catch (e) {}
     var r = _bind.apply(this, arguments);
     var c = S.chats[S.chats.length - 1];
-    if (c && c.dc === ch) { ch.addEventListener('close', function () { lost(c); }); ch.addEventListener('error', function () { lost(c); }); }
+    if (c && c.dc === ch) {
+      ch.addEventListener('close', function () { lost(c); }); ch.addEventListener('error', function () { lost(c); });
+      /* a chat only joins the list once its channel really opens, so codes that are never scanned leave no ghost "Friend 0" */
+      var ix = S.chats.indexOf(c); if (ix >= 0) S.chats.splice(ix, 1);
+      var on = ch.onopen;
+      ch.onopen = function () { if (S.chats.indexOf(c) < 0) { c.name = 'Friend ' + (S.chats.length + 1); S.chats.push(c); } return on.apply(this, arguments); };
+    }
     return r;
   };
   var _rx = rx;
@@ -330,17 +336,30 @@
       m3.wavy(xf.pct, { label: 'Transfer progress' }) + '</div><button class="xc" onclick="event.stopPropagation();fCancel(\'' + id + '\')" title="Cancel" aria-label="Cancel transfer">' + ic('x') + '</button></div>';
   };
 
-  /* the floating ring gets a cancel button too */
+  /* a small pill at the top, only while a transfer is running that is not visible in the open chat */
   (function () {
-    var xr = document.getElementById('xr'); if (!xr) return;
-    var b = document.createElement('button'); b.className = 'xrc'; b.setAttribute('aria-label', 'Cancel transfer'); b.innerHTML = ic('x');
-    b.onclick = function (e) {
-      e.stopPropagation();
-      var id = XF.o && XF.o.id;
-      if (id && FW[id]) { var c = FW[id].c, keep = cur; cur = c; fCancel(id); cur = keep; return; }
-      S.chats.forEach(function (c) { Object.keys(c.inc || {}).forEach(function (k) { var keep = cur; cur = c; fCancel(k); cur = keep; }); });
-    };
-    xr.appendChild(b);
+    var el = document.createElement('div'); el.id = 'xp'; el.setAttribute('role', 'status');
+    el.innerHTML = '<span class="xpr"><i></i></span><span class="xpm"><b></b><small></small></span><button class="xpc" aria-label="Cancel transfer">' + ic('x') + '</button>';
+    document.body.appendChild(el);
+    var nm = el.querySelector('b'), sm = el.querySelector('small'), ring = el.querySelector('.xpr'), was = 0, T = null, shown = 0;
+    function active() {
+      var L = [];
+      Object.keys(FW).forEach(function (id) { var w = FW[id]; if (w && w.c && XF.o && XF.o.id == id && XF.o.i > 0 && XF.o.i < XF.o.n) L.push({ id: id, c: w.c, p: XF.o.i / XF.o.n, l: 'Sending', n: XF.o.name }); });
+      S.chats.forEach(function (c) { Object.keys(c.inc || {}).forEach(function (k) { var q = c.inc[k]; if (q && q.n && q.got > 0) L.push({ id: k, c: c, p: q.got / q.n, l: 'Receiving', n: q.meta && q.meta.name || 'file' }); }); });
+      return L;
+    }
+    function seen(c) { var ch = document.getElementById('chat'); return ch && ch.classList.contains('on') && cur === c; }
+    el.onclick = function (e) { if (e.target.closest('.xpc')) return; if (T && T.c) { try { open_(T.c.id); } catch (x) {} } };
+    el.querySelector('.xpc').onclick = function (e) { e.stopPropagation(); if (!T) return; var keep = cur; cur = T.c; try { fCancel(T.id); } finally { cur = keep; } };
+    setInterval(function () {
+      var L = active(), v = L.filter(function (x) { return !seen(x.c); }); T = v[0] || null;
+      if (L.length) was = 1; else if (was) { was = 0; hp('ok'); }
+      if (!T) { if (shown) { shown = 0; el.classList.remove('on'); } return; }
+      var pc = Math.max(0, Math.min(100, Math.round(T.p * 100)));
+      ring.style.setProperty('--p', pc + '%'); nm.textContent = T.n;
+      sm.textContent = T.l + ' · ' + pc + '%' + (v.length > 1 ? ' · +' + (v.length - 1) + ' more' : '');
+      if (!shown) { shown = 1; el.classList.add('on'); }
+    }, 200);
   })();
 
   /* a cancel button for the file prompts and a calmer sendFile entry point */
@@ -434,3 +453,6 @@
     return _nrx.apply(this, arguments);
   };
 })();
+
+/* chats saved by older versions that never connected (the "Friend 0" ghost) */
+try { var _n = S.chats.length; S.chats = S.chats.filter(function (c) { return c.live || (c.msgs && c.msgs.length) || c.bot || !/^Friend \d+$/.test(c.name || ''); }); if (S.chats.length !== _n) { try { save(); } catch (e) {} draw(); } } catch (e) {}

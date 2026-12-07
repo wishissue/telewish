@@ -27,7 +27,6 @@
   var ME = Math.random().toString(36).slice(2, 8);
   var SS = N.ss = { v: 0, by: '', id: null, pl: 0, p: 0, at: 0 };   /* at = local clock, ms */
   var clk = {};                                                      /* connection id -> { off, rtt, s:[samples], n } */
-  var A = N.a;
   var lat = 0.08;                                                    /* measured audio start-up latency, seconds */
   var lastEnd = 0;
 
@@ -86,12 +85,12 @@
   var mine = function () { return !!(N.t && SS.id === N.t.id); };
 
   /* ---------- the controller ---------- */
-  function seekTo(p) { try { A.currentTime = p; } catch (e) {} N.sk = Date.now(); }
-  function stopAudio() { if (!A.paused) { N.ep = Date.now(); A.pause(); } }
+  function seekTo(p) { try { N.a.currentTime = p; } catch (e) {} N.sk = Date.now(); }
+  function stopAudio() { if (!N.a.paused) { N.ep = Date.now(); N.a.pause(); } }
   function startAudio() {
     if (N.pp) return;
     N.sp = Date.now(); var t0 = performance.now();
-    var pr; try { pr = A.play(); } catch (e) { pr = null; }
+    var pr; try { pr = N.a.play(); } catch (e) { pr = null; }
     N.pp = pr || true;
     if (pr && pr.then) {
       pr.then(function () { N.blocked = 0; lat = Math.min(.4, Math.max(.02, lat * .6 + (performance.now() - t0) / 1000 * .4)); })
@@ -102,49 +101,56 @@
   function ctl() {
     if (!N.t || !N.t.url || !SS.id) return;
     if (SS.id !== N.t.id) { stopAudio(); return; }                     /* the others moved to a song we do not have yet */
-    if (N.drag || A.readyState < 1) return;
-    var now = Date.now(), dur = A.duration;
+    if (N.drag || N.a.readyState < 1) return;
+    var now = Date.now(), dur = N.a.duration;
     if (!SS.pl) {
-      stopAudio(); N.blocked = 0; N.buf = 0; if (A.playbackRate !== 1) A.playbackRate = 1;
-      if (Math.abs(A.currentTime - SS.p) > .08 && now - (N.sk || 0) > 150) seekTo(SS.p);
+      stopAudio(); N.blocked = 0; N.buf = 0; if (N.a.playbackRate !== 1) N.a.playbackRate = 1;
+      if (Math.abs(N.a.currentTime - SS.p) > .08 && now - (N.sk || 0) > 150) seekTo(SS.p);
       return;
     }
     var exp = want(now);
-    if (isFinite(dur) && dur > 0 && exp >= dur - .05) { stopAudio(); if (now - lastEnd > 1500) { lastEnd = now; act(0, 0, 0, '~end'); } return; }
+    if (isFinite(dur) && dur > 0 && exp >= dur - .05) { if (window.ytEnded && ytEnded()) return; stopAudio(); if (now - lastEnd > 1500) { lastEnd = now; act(0, 0, 0, '~end'); } return; }
     if (now < SS.at) {                                                /* a scheduled start: hold at the position, begin on time */
-      stopAudio(); if (Math.abs(A.currentTime - SS.p) > .05) seekTo(SS.p);
+      stopAudio(); if (Math.abs(N.a.currentTime - SS.p) > .05) seekTo(SS.p);
       clearTimeout(ctl.t); ctl.t = setTimeout(ctl, Math.max(0, SS.at - now - lat * 1000));
       return;
     }
-    if (A.paused) {
+    if (N.a.paused) {
       if (N.blocked) return;                                          /* waiting for a tap, see nToggle */
-      if (A.readyState < 2) { N.buf = 1; return; }
+      if (N.a.readyState < 2) { N.buf = 1; return; }
       seekTo(exp + lat); startAudio(); return;
     }
-    N.buf = A.readyState < 3;
+    N.buf = N.a.readyState < 3;
     if (now - (N.sk || 0) < 500) return;                              /* let a seek settle before judging */
-    var err = A.currentTime - exp;
+    var err = N.a.currentTime - exp;
     N.drift = err;
-    if (Math.abs(err) > .35) { seekTo(exp + .05); if (A.playbackRate !== 1) A.playbackRate = 1; }
-    else if (Math.abs(err) > .04) { var r = 1 - Math.max(-.06, Math.min(.06, err * .7)); if (Math.abs(A.playbackRate - r) > .005) A.playbackRate = r; }
-    else if (A.playbackRate !== 1) A.playbackRate = 1;
+    var hard = N.a.coarse ? .6 : .35;
+    if (Math.abs(err) > hard) { seekTo(exp + .05); if (!N.a.coarse && N.a.playbackRate !== 1) N.a.playbackRate = 1; }
+    else if (N.a.coarse) { /* seek only */ }
+    else if (Math.abs(err) > .04) { var r = 1 - Math.max(-.06, Math.min(.06, err * .7)); if (Math.abs(N.a.playbackRate - r) > .005) N.a.playbackRate = r; }
+    else if (N.a.playbackRate !== 1) N.a.playbackRate = 1;
   }
   setInterval(ctl, 120);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) ctl(); });
 
-  /* the phone's own controls (lock screen, headset) count as a tap */
-  A.addEventListener('pause', function () {
-    if (!mine() || !SS.pl || A.ended || Date.now() - (N.ep || 0) < 400 || N.drag) return;
-    act(0, A.currentTime, 0);
-  });
-  A.addEventListener('play', function () {
-    if (!mine() || SS.pl || Date.now() - (N.sp || 0) < 400) return;
-    act(1, A.currentTime, lead());
-  });
-  A.addEventListener('playing', function () { N.buf = 0; N.blocked = 0; setTimeout(function () { N.sk = 0; ctl(); }, 60); });
-  A.addEventListener('waiting', function () { N.buf = 1; });
-  A.addEventListener('loadedmetadata', ctl);
-  A.addEventListener('canplay', ctl);
+  /* the phone's own controls (lock screen, headset) count as a tap. Hooked on the audio element, and on the YouTube adapter. */
+  function hook(el) {
+    el.addEventListener('pause', function () {
+      if (el !== N.a || !mine() || !SS.pl || el.ended || Date.now() - (N.ep || 0) < 400 || N.drag) return;
+      act(0, el.currentTime, 0);
+    });
+    el.addEventListener('play', function () {
+      if (el !== N.a || !mine() || SS.pl || Date.now() - (N.sp || 0) < 400) return;
+      act(1, el.currentTime, lead());
+    });
+    el.addEventListener('playing', function () { N.buf = 0; N.blocked = 0; setTimeout(function () { N.sk = 0; ctl(); }, 60); });
+    el.addEventListener('waiting', function () { N.buf = 1; });
+    el.addEventListener('loadedmetadata', ctl);
+    el.addEventListener('canplay', ctl);
+  }
+  hook(N.a); window.syncHook = hook;
+  window.syncAct = function (pl, p, ld, by) { act(pl, p, ld, by); };
+  window.syncLead = lead; window.syncWant = want; window.syncCtl = ctl; window.syncState = SS;
 
   /* ---------- the buttons ---------- */
   nToggle = function () {
@@ -159,20 +165,20 @@
      refuses, the button turns into "Join" and the next tap starts the music in time. */
   function prime() {
     if (N.blocked && N.t && mine() && SS.pl) { N.blocked = 0; ctl(); return; }
-    if (N.primed || !A.paused || !N.t || !N.t.url || A.readyState < 2) return;
+    if (N.primed || !N.a.paused || !N.t || !N.t.url || N.a.readyState < 2) return;
     N.primed = 1; N.sp = N.ep = Date.now();
     try {
-      A.muted = true;
-      var p = A.play();
-      var undo = function () { N.ep = Date.now(); if (!(mine() && SS.pl)) A.pause(); A.muted = false; };
-      if (p && p.then) p.then(undo, function () { A.muted = false; N.primed = 0; }); else undo();
-    } catch (e) { A.muted = false; N.primed = 0; }
+      N.a.muted = true;
+      var p = N.a.play();
+      var undo = function () { N.ep = Date.now(); if (!(mine() && SS.pl)) N.a.pause(); N.a.muted = false; };
+      if (p && p.then) p.then(undo, function () { N.a.muted = false; N.primed = 0; }); else undo();
+    } catch (e) { N.a.muted = false; N.primed = 0; }
   }
   document.addEventListener('pointerdown', prime, { capture: true, passive: true });
 
   nSeek = function (v) {                                              /* while dragging: preview only */
-    if (!N.t || !A.duration) return;
-    N.drag = 1; clearTimeout(N.dt); N.dp = v / 1000 * A.duration; $('mcur').textContent = mfmt(N.dp);
+    if (!N.t || !N.a.duration) return;
+    N.drag = 1; clearTimeout(N.dt); N.dp = v / 1000 * N.a.duration; $('mcur').textContent = mfmt(N.dp);
     N.dt = setTimeout(function () { N.drag = 0; N.dp = null; }, 6000);
   };
   nCast = function (k, p) {
@@ -189,10 +195,12 @@
   nPick = function (f) { var r = _pick.apply(this, arguments); if (f && N.t) { N.blocked = 0; act(0, 0, 0); } return r; };
 
   window.nSongReady = function (c, q) {
-    function go() { tx(c, { t: 'nplay', id: q.id, k: 'ready' }); ctl(); nMusicUI(); }
-    if (A.readyState >= 3) { go(); return; }
-    var done = false; function h() { if (done) return; done = true; A.removeEventListener('canplay', h); go(); }
-    A.addEventListener('canplay', h); setTimeout(h, 6000);
+    var done = false, el = N.a;
+    function go() { if (done) return; done = true; ['loadedmetadata', 'canplay', 'durationchange'].forEach(function (e) { el.removeEventListener(e, go); }); tx(c, { t: 'nplay', id: q.id, k: 'ready' }); ctl(); nMusicUI(); }
+    if (el.readyState >= 1) { go(); return; }
+    /* Phones often never buffer an unplayed element, so we only wait for the metadata, and never longer than a moment */
+    ['loadedmetadata', 'canplay', 'durationchange'].forEach(function (e) { el.addEventListener(e, go); });
+    setTimeout(go, 700);
   };
 
   var _nrx = nrx;
@@ -207,19 +215,21 @@
   };
 
   /* ---------- what the screen shows ---------- */
+  window.mplayHtml = function () { var t = N.t, pl = !!(t && mine() && SS.pl); return pl && !N.blocked ? ic('pause') : ic('play'); };
   var _ui = nMusicUI;
   nMusicUI = function () {
     _ui();
     var m = $('music'); if (!m || !m.classList.contains('on')) return;
     var t = N.t, busy = !!N._busy, pl = !!(t && mine() && SS.pl), b = $('mplay');
     if (!busy) {
-      var h = N.blocked && pl ? ic('play') + 'Join' : pl ? ic('pause') + 'Pause' : ic('play') + 'Play';
-      if (b._m !== h || b.innerHTML.length < 20) { var was = b._m; b._m = h; b.innerHTML = h; if (was && window.lqSqueeze && b._m !== was) lqSqueeze(b, 'x'); }
-      b.classList.toggle('on', pl);
+      var h = mplayHtml();
+      if (b._m !== h) { var was = b._m; b._m = h; b.innerHTML = h; if (was && window.lqSqueeze) lqSqueeze(b, 'x'); }
+      b.classList.toggle('on', pl); b.classList.toggle('join', !!(N.blocked && pl));
+      b.title = N.blocked && pl ? 'Join the session' : pl ? 'Pause' : 'Play';
     } else b._m = '';
     var st = !t ? 'Choose a song to share and play together' : busy ? 'Syncing…' : pl && N.blocked ? 'Tap Join to listen' : pl ? (N.buf ? 'Buffering…' : (N.drift != null && Math.abs(N.drift) > .12 ? 'Catching up…' : 'Playing in sync')) : 'Paused';
     if ($('mst').textContent !== st) $('mst').textContent = st;
-    $('mdisc').classList.toggle('spin', pl && !A.paused);
+    $('mdisc').classList.toggle('spin', pl && !N.a.paused);
   };
 
   /* progress bar + cancel for sending/receiving a song, and the listener rows */

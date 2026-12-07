@@ -93,11 +93,11 @@ window.twApply=function(){var m=L("twmode","auto"),d=m=="dark"||(m=="auto"&&mq.m
  <div class="sheet mps"><div class="mcv" id="mdisc"></div>
   <div class="mmeta"><b id="mtt">No song yet</b><span id="mar"></span><small id="mst"></small><div class="msy" id="msy" hidden><i></i><span></span></div></div>
   <input type="range" id="mseek" min="0" max="1000" value="0" oninput="nSeek(this.value)" onchange="nCast('seek',N.a.currentTime)"><div class="mtm"><span id="mcur">0:00</span><span id="mdur">0:00</span></div>
-  <div class="mctl"><button class="ib" onclick="$('maf').click()" data-i="music" title="Choose song" aria-label="Choose song"></button><button class="mpl" id="mplay" onclick="nToggle()" aria-label="Play or pause"></button><button class="ib" onclick="singT()" data-i="lyrics" title="Sing along" aria-label="Sing along"></button></div>
+  <div class="mctl"><button class="ib" onclick="nAdd('play')" data-i="music" title="Add music" aria-label="Choose song"></button><button class="mpl" id="mplay" onclick="nToggle()" aria-label="Play or pause"></button><button class="ib" onclick="singT()" data-i="lyrics" title="Sing along" aria-label="Sing along"></button></div>
   <input type="file" id="maf" accept="audio/*" hidden onchange="nPick(this.files[0]);this.value=''">
   <div class="nc"><button class="ib sgx" onclick="singT()" data-i="x" aria-label="Close"></button><div class="lyb" id="mly"></div></div>
   <div class="rw vol"><span data-i="volume"></span><input type="range" id="mvol" min="0" max="100" value="100" oninput="N.a.volume=this.value/100" aria-label="Volume"></div>
-  <div class="nc qn"><div class="qh"><span class="ht" data-i="queue"></span><div id="mq"></div><button class="ib sm" onclick="$('mqf').click()" data-i="plus" title="Add songs" aria-label="Add songs"></button><input type="file" id="mqf" accept="audio/*" multiple hidden onchange="nqAdd([...this.files]);this.value=''"></div></div>
+  <div class="nc qn"><div class="qh"><span class="ht" data-i="queue"></span><div id="mq"></div><button class="ib sm" onclick="nAdd('q')" data-i="plus" title="Add songs" aria-label="Add songs"></button><input type="file" id="mqf" accept="audio/*" multiple hidden onchange="nqAdd([...this.files]);this.value=''"></div></div>
   <div class="nc qn"><div class="qh"><span class="ht" data-i="group"></span><div id="mlist"></div></div></div></div>
 </section>
 
@@ -127,6 +127,6 @@ window.twApply=function(){var m=L("twmode","auto"),d=m=="dark"||(m=="auto"&&mq.m
 <div id="pc" onclick="if(event.target==this)pcClose()"><div class="pcc" id="pcb"></div></div>
 <div id="ob"><div class="pcc" id="obb"></div></div>
 
-<script src="main.js"></script><script src="m3.js"></script><script src="transfer.js"></script><script src="sync.js"></script>
+<script src="main.js"></script><script src="m3.js"></script><script src="transfer.js"></script><script src="sync.js"></script><script src="yt.js"></script><script src="video.js"></script><script src="board.js"></script>
 <script>if("serviceWorker"in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body></html>

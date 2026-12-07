@@ -172,3 +172,11 @@ Made for good conversations.
 - **File transfer** (`transfer.js`): binary frames over the data channel, event-driven backpressure, cancel from both ends, deleting a message stops its transfer. Rules R1–R8 are listed at the top of the file.
 - **Listen together** (`sync.js`): one shared, versioned play state plus a measured clock between devices; the button is drawn from that state, not from the audio element.
 - **Material 3 Expressive** (`m3.js`, `m3.css`): shapes, morphing loader, wavy progress, blurred scrims, empty states, and the "squeeze" effect for a few special buttons. Shape and progress code is ported from [dinoy-raj/material-3-expressive-skill](https://github.com/dinoy-raj/material-3-expressive-skill) (MIT).
+
+## v21
+
+- **YouTube in Listen together** (`yt.js`): the add-music pop-up offers files or a YouTube link (video or playlist). It uses YouTube's official embedded player, so the video stays visible and everyone plays it on their own device. Length and title come from the player, lyrics from LRCLIB. Videos whose owners block embedding are skipped with a message.
+- Sync (`sync.js`): shared state with a clock offset and scheduled starts; the play button is icon-only and "ready" no longer waits for full buffering.
+- Video calls (`video.js`): either person can ask to switch to video; cameras start only if both accept and both grant permission.
+- Whiteboard (`board.js`): frame-synced drawing, cached layer, smoothly played-out remote strokes, rainbow and glow pens.
+- One top transfer pill (only when the transfer isn't visible in the open chat); ghost "Friend 0" chats are no longer created.
