@@ -38,16 +38,18 @@
     var t3 = Date.now(), t0 = +o.a, b2 = +o.b, c2 = +o.c;
     if (!isFinite(t0) || !isFinite(b2) || !isFinite(c2)) return;
     var rtt = Math.max(0, (t3 - t0) - (c2 - b2)), off = ((b2 - t0) + (c2 - t3)) / 2, k = clkOf(c);
-    k.s.push({ rtt: rtt, off: off, t: t3 }); k.s = k.s.filter(function (x) { return t3 - x.t < 60000; }).slice(-8);
-    var best = k.s.reduce(function (a, x) { return x.rtt < a.rtt ? x : a; }, k.s[0]);
-    k.off = best.off; k.rtt = best.rtt; N.rtt[c.id] = Math.round(best.rtt);
+    var busy = Object.keys(N.inc || {}).length > 0 || Object.keys(N.prog || {}).some(function (i) { return N.prog[i] >= 0 && N.prog[i] < 100; });
+    k.s.push({ rtt: rtt, off: off, t: t3, busy: busy }); k.s = k.s.filter(function (x) { return t3 - x.t < 60000; }).slice(-10);
+    var calm = k.s.filter(function (x) { return !x.busy; }), pool = calm.length ? calm : k.s;     /* pings stuck behind a song transfer measure the queue, not the network */
+    var best = pool.reduce(function (a, x) { return x.rtt < a.rtt ? x : a; }, pool[0]);
+    k.off = best.off; k.rtt = calm.length ? best.rtt : Math.min(best.rtt, 250); N.rtt[c.id] = Math.round(k.rtt);
     if (++k.n === 1 && SS.id) pushTo(c);                              /* a new device learns the state as soon as clocks are known */
   }
   function burst(c) { for (var i = 0; i < 6; i++) setTimeout(function () { ping(c); }, i * 140); }
   setInterval(function () {
     nLive().forEach(function (c) {
       var k = clk[c.id];
-      if (!k) { clkOf(c); burst(c); } else if (Date.now() - (k.last || 0) > 5000) { k.last = Date.now(); ping(c); }
+      if (!k) { clkOf(c); burst(c); } else if (Date.now() - (k.last || 0) > (k.n < 12 ? 2000 : 5000)) { k.last = Date.now(); ping(c); }
     });
   }, 1000);
   var _drop = nMusicDrop;
@@ -71,7 +73,7 @@
   function lead() {
     var t = nTargets(), m = 0;
     t.forEach(function (c) { m = Math.max(m, clkOf(c).rtt / 2); });
-    return t.length ? Math.min(1500, Math.max(250, m * 1.2 + 220)) : 0;
+    return t.length ? Math.min(900, Math.max(160, m * 1.2 + 110)) : 0;
   }
   function want(now) {
     if (!SS.pl) return SS.p;
@@ -150,7 +152,7 @@
   }
   hook(N.a); window.syncHook = hook;
   window.syncAct = function (pl, p, ld, by) { act(pl, p, ld, by); };
-  window.syncLead = lead; window.syncWant = want; window.syncCtl = ctl; window.syncState = SS;
+  window.syncBurst = burst; window.syncLead = lead; window.syncWant = want; window.syncCtl = ctl; window.syncState = SS;
 
   /* ---------- the buttons ---------- */
   nToggle = function () {
@@ -196,7 +198,7 @@
 
   window.nSongReady = function (c, q) {
     var done = false, el = N.a;
-    function go() { if (done) return; done = true; ['loadedmetadata', 'canplay', 'durationchange'].forEach(function (e) { el.removeEventListener(e, go); }); tx(c, { t: 'nplay', id: q.id, k: 'ready' }); ctl(); nMusicUI(); }
+    function go() { if (done) return; done = true; ['loadedmetadata', 'canplay', 'durationchange'].forEach(function (e) { el.removeEventListener(e, go); }); tx(c, { t: 'nplay', id: q.id, k: 'ready' }); setTimeout(function () { burst(c); }, 150); ctl(); nMusicUI(); }
     if (el.readyState >= 1) { go(); return; }
     /* Phones often never buffer an unplayed element, so we only wait for the metadata, and never longer than a moment */
     ['loadedmetadata', 'canplay', 'durationchange'].forEach(function (e) { el.addEventListener(e, go); });
@@ -208,7 +210,7 @@
     if (o.t === 'nclk') { clkRx(c, o); return; }
     if (o.t === 'nst') { stRx(c, o); return; }
     if (o.t === 'nplay') {
-      if (o.k === 'ready') { N.have[c.id] = String(o.id); if (SS.id) pushTo(c); nMusicUI(); nDraw(); }
+      if (o.k === 'ready') { N.have[c.id] = String(o.id); setTimeout(function () { burst(c); }, 150); if (SS.id) pushTo(c); nMusicUI(); nDraw(); }
       return;                                                          /* the old play/pause/seek/sync messages are ignored */
     }
     return _nrx.apply(this, arguments);

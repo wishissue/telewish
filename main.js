@@ -495,7 +495,8 @@ function nMsg(d,raw){if(typeof raw!='string'||raw.length>2000)return;let o;try{o
 function nAsk(id){const d=NB.d[id];if(!d)return;d.st='asked';nSend(d,{t:'nreq'});nDraw()}
 function nAccept(id){const d=NB.d[id];if(!d)return;nSend(d,{t:'nok'});nAdopt(d)}
 function nDecline(id){const d=NB.d[id];if(!d)return;nSend(d,{t:'nno'});d.st='found';nDraw()}
-function nAdopt(d){d.st='adopted';if(!nLive().length)key=null;pc=d.p;bind(d.ch);const c=S.chats[S.chats.length-1];c.name=d.name;c.near=1;NB.done[d.id]=c;if(d.ch.readyState=='open')d.ch.onopen();delete NB.d[d.id];nDraw()}
+function nAdopt(d){d.st='adopted';if(!nLive().length)key=null;pc=d.p;bind(d.ch);const c=window.__lb||S.chats[S.chats.length-1];c.name=d.name;c.near=1;NB.done[d.id]=c;if(d.ch.readyState=='open')d.ch.onopen();delete NB.d[d.id];nDraw();
+ [700,2200].forEach(ms=>setTimeout(()=>{if(c.live&&c.dc===d.ch&&d.ch.readyState=='open'){tx(c,{t:'pf',name:S.name,pic:S.pic});if(!c.hi||ms>1000){c.hi=1;nSayHello(c)}}},ms))}
 async function nStart(){if(NB.on)return;if(!window.RTCPeerConnection||!(window.crypto&&crypto.subtle)){NB.msg='Scanning needs a secure page (https or a saved file).';nDraw();return}NB.on=1;NB.off=0;NB.msg='Detecting your network…';nDraw();
  const tk=++NB.tk;let ip=null;try{ip=await nIP()}catch(e){}if(!NB.on||NB.tk!==tk)return;if(!ip){NB.on=0;NB.msg='Could not detect your network. Check your internet and try again.';nDraw();return}
  NB.hash=await sha1('telewish-nearby-v1:'+ip);NB.id=gid();if(!NB.on||NB.tk!==tk)return;TRK.forEach(nSock);NB.tm=setInterval(nAnnounce,12000);NB.msg='Scanning · visible to nearby devices';nDraw()}

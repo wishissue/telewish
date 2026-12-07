@@ -85,9 +85,10 @@
     if (c && c.dc === ch) {
       ch.addEventListener('close', function () { lost(c); }); ch.addEventListener('error', function () { lost(c); });
       /* a chat only joins the list once its channel really opens, so codes that are never scanned leave no ghost "Friend 0" */
+      window.__lb = c;
       var ix = S.chats.indexOf(c); if (ix >= 0) S.chats.splice(ix, 1);
-      var on = ch.onopen;
-      ch.onopen = function () { if (S.chats.indexOf(c) < 0) { c.name = 'Friend ' + (S.chats.length + 1); S.chats.push(c); } return on.apply(this, arguments); };
+      var on = ch.onopen, dn = c.name;
+      ch.onopen = function () { if (S.chats.indexOf(c) < 0) { if (c.name === dn) c.name = 'Friend ' + (S.chats.length + 1); S.chats.push(c); } return on.apply(this, arguments); };
     }
     return r;
   };
