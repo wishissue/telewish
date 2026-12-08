@@ -62,7 +62,8 @@ function rep(id){closeMenu();clr();rp=id;const x=cur.msgs.find(m=>m.id==id);$('c
 function edt(id){closeMenu();clr();ed=id;const x=cur.msgs.find(m=>m.id==id);$('ctxt').textContent='Editing message';$('ctx').classList.add('on');$('inp').value=x.m;$('inp').focus()}
 function clr(){ed=rp=null;$('ctx').classList.remove('on');if($('inp').value&&!ed)$('inp').value=$('inp').value}
 async function dlt(id){closeMenu();const x=cur.msgs.find(m=>m.id==id);x.del=1;x.m='';renderMsgs();tx(cur,{t:'del',id})}
-function cpm(id){closeMenu();try{navigator.clipboard.writeText(cur.msgs.find(m=>m.id==id).m)}catch(e){}}
+function cpm(id){closeMenu();const x=cur.msgs.find(m=>m.id==id);if(x)clip(x.m)}
+function clip(t){const ok=()=>nToast('Copied'),no=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const r=document.execCommand('copy');a.remove();r?ok():nToast('[warn] Could not copy')}catch(e){nToast('[warn] Could not copy')}};try{navigator.clipboard.writeText(t).then(ok,no)}catch(e){no()}}
 $('inp').addEventListener('keydown',e=>{if(e.key=='Enter')send();if(e.key=='Escape'){clr();$('inp').value=''}});
 function typing(){if(!cur||cur.bot||Date.now()-lastT<1500)return;lastT=Date.now();tx(cur,{t:'ty'})}
 async function send(){const t=$('inp').value.trim();if(!t||!cur)return;$('inp').value='';
@@ -116,7 +117,7 @@ async function unpack(t){t=t.trim();if(t.startsWith('Q:'))return cup(t);if(t.sta
  const z=new Blob([unb(t.slice(2))]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(z).text())}
 function qr(id,t){const q=qrcode(0,'L');q.addData(t);q.make();$(id).innerHTML=q.createSvgTag({cellSize:3,margin:2,scalable:true});$(id).style.display='block'}
 function bind(ch){const c={id:'p'+Date.now(),name:'Friend '+S.chats.length,msgs:[],live:0,unread:0,dc:ch,pc:pc};S.chats.push(c);
- ch.onopen=()=>{c.live=1;if(ws){try{ws.close()}catch(e){}ws=null}$('cst').textContent='Connected!';tx(c,{t:'pf',name:S.name,pic:S.pic});draw();open_(c.id)};
+ ch.onopen=()=>{c.live=1;$('cst').textContent='Connected!';tx(c,{t:'pf',name:S.name,pic:S.pic});draw();open_(c.id)};
  ch.onclose=()=>{c.live=0;window.callLost&&callLost(c);status();draw()};ch.onmessage=e=>rx(c,e.data).catch(()=>{})}
 async function mkOffer(){try{await mk($('pass').value);newPC();bind(pc.createDataChannel('c'));await pc.setLocalDescription(await pc.createOffer());await wait();const t=await pack(pc.localDescription);$('o').value=t;qr('qo',t);$('s1').style.display='block';reveal('s1');$('cst').textContent='Let your friend scan this, then scan their reply.'}catch(e){$('cst').textContent='Error: '+e.message}}
 async function finish(){try{await pc.setRemoteDescription(await unpack($('r').value));$('cst').textContent='Connecting…'}catch(e){$('cst').textContent='Invalid reply code'}}
@@ -128,8 +129,8 @@ async function scan(target,next){try{stream=await navigator.mediaDevices.getUser
   if(r&&r.data){$(target).value=r.data;stopScan();next();return}}requestAnimationFrame(loop)})()}
 function stopScan(){scanning=0;if(stream)stream.getTracks().forEach(t=>t.stop());go('connect')}
 function zoomQR(id){$("zq").innerHTML=$(id).innerHTML;$("zoom").classList.add("on")}
-function tab(n){for(const i of[1,2,3]){$('p'+i).style.display=i==n?'':'none';$('t'+i).classList.toggle('on',i==n)}}
-function cp(id){$(id).select();try{navigator.clipboard.writeText($(id).value)}catch(e){document.execCommand('copy')}}
+function tab(n){for(const i of[1,2]){$('p'+i).style.display=i==n?'':'none';$('t'+i).classList.toggle('on',i==n)}}
+function cp(id){$(id).select();clip($(id).value)}
 function setName(v){S.name=v||'Anonymous';save();profSync();S.chats.forEach(c=>tx(c,{t:'pf',name:S.name,pic:S.pic}))}
 function setPic(f){if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const s=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,96,96);S.pic=c.toDataURL('image/jpeg',.8);save();draw();S.chats.forEach(x=>tx(x,{t:'pf',name:S.name,pic:S.pic}))};im.src=URL.createObjectURL(f)}
 var snd=S.snd===0?0:1;function setSnd(v){snd=S.snd=v?1:0;save()}
@@ -161,24 +162,13 @@ async function rec(){if(mr){mr.stop();return}
  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];mr=new MediaRecorder(st);mr.ondataavailable=e=>chunks.push(e.data);
  mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());$('mic').classList.remove('rec');$('mic').innerHTML=ic('mic');const b=new Blob(chunks,{type:mr.mimeType||'audio/webm'});mr=null;sendFile(b,'Voice note.'+(b.type.includes('mp4')?'m4a':'webm'),Math.round((Date.now()-t0)/1000))};
  mr.start();t0=Date.now();$('mic').classList.add('rec');$('mic').innerHTML=ic('stop')}catch(e){alert('Microphone unavailable')}}
-let ws=null;
-function relay(){const url=$('ru').value.trim(),room=$('rr').value.trim();if(!url||!room){$('cst').textContent='Enter relay URL and room code';return}
- try{localStorage.setItem('twr',url)}catch(e){}
- mk($('pass').value).then(()=>{const w=ws=new WebSocket(url),J=o=>w.send(JSON.stringify({room,...o}));
- w.onopen=()=>{J({type:'join'});J({type:'hello'});$('cst').textContent='In room. Waiting for your friend…'};
- w.onerror=()=>$('cst').textContent='Relay unreachable';
- w.onmessage=async e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.room!==room)return;
-  if(m.type=='hello'){newPC();bind(pc.createDataChannel('c'));await pc.setLocalDescription(await pc.createOffer());await wait();J({type:'offer',sdp:pc.localDescription})}
-  else if(m.type=='offer'){newPC();pc.ondatachannel=x=>bind(x.channel);await pc.setRemoteDescription(m.sdp);await pc.setLocalDescription(await pc.createAnswer());await wait();J({type:'answer',sdp:pc.localDescription})}
-  else if(m.type=='answer')await pc.setRemoteDescription(m.sdp)}})}
-try{$('ru').value=localStorage.getItem('twr')||''}catch(e){}
 $('sn').checked=!!snd;
 draw();
 /* Motion + GSAP */
 var lpf=false,lpt=null;
 function dlg(t,ok,fn,val){$('dt').textContent=t;const i=$('di');i.style.display=val==null?'none':'block';i.value=val||'';$('dok').textContent=ok;$('dlg').classList.add('on');$('dok').onclick=()=>{$('dlg').classList.remove('on');fn(i.value)}}
 function cmenu(e){e.stopPropagation();if(menuEl){closeMenu();return}const m=document.createElement('div');m.className='menu';
- m.innerHTML=`<div class="ra" style="flex-direction:column"><button class="mm" onclick="closeMenu();if(!cur||!cur.live){nToast('Connect with your friend first');return}nMusicOpen(cur.id)">${ic('music')}Listen together</button><button onclick="closeMenu();poll0()">${ic('chat')}Create poll</button><button onclick="closeMenu();openBoard()">${ic('edit')}Whiteboard</button><button onclick="toggleAA()">${ic('dl')}${isAA(cur)?'Stop auto-accepting files':'Always accept files'}</button><button onclick="askRen()">${ic('edit')}Rename</button><button onclick="askClr()">${ic('x')}Clear messages</button><button class="dg" onclick="askDel(cur.id)">${ic('trash')}Delete chat</button></div>`;
+ m.innerHTML=`<div class="ra" style="flex-direction:column"><button class="mm" onclick="closeMenu();if(!cur||!cur.live){nToast('Connect with your friend first');return}nMusicOpen(cur.id)">${ic('music')}Listen together</button><button onclick="closeMenu();poll0()">${ic('chat')}Create poll</button><button onclick="closeMenu();openBoard()">${ic('edit')}Whiteboard</button><button onclick="toggleAA()">${ic('dl')}${isAA(cur)?'Stop auto-accepting files':'Always accept files'}</button><button onclick="toggleKeep()">${ic('dl')}${cur.keep?'Stop saving this chat':'Save this chat on this device'}</button><button onclick="askRen()">${ic('edit')}Rename</button><button onclick="askClr()">${ic('x')}Clear messages</button><button class="dg" onclick="askDel(cur.id)">${ic('trash')}Delete chat</button></div>`;
  $('chat').appendChild(m);menuEl=m;if(mo&&!rm)mo(m,{opacity:[0,1],transform:['scale(.85)','scale(1)']},{type:'spring',stiffness:520,damping:24})}
 function askRen(){closeMenu();dlg('Rename chat','Save',v=>{v=v.trim();if(!v)return;cur.name=v;$('cn').textContent=v;$('cav').innerHTML=av(v,38,cur.pic);draw()},cur.name)}
 function askClr(){closeMenu();dlg('Clear all messages?','Clear',()=>{cur.msgs=[];lastN=0;renderMsgs();draw()})}
@@ -229,10 +219,9 @@ const pkObj=id=>{const p=PK.find(x=>x.id==id);return [cn(p.name)+'.twpack.json',
 const expPk=id=>dlJSON(...pkObj(id));const shPk=id=>dlJSON(...pkObj(id),1);
 const msg=t=>{const e=$('ims');if(e)e.textContent=t};
 let CAT=[];
-async function toD(d,base,s){if(okImg(d))return d;if(typeof d!='string')throw 0;const r=await fetch(new URL(d,base));return prep(await r.blob(),s,s>100?'image/webp':'image/png',.85)}
+async function toD(d,base,s){if(okImg(d))return d;throw 0}
 async function impObj(o,base){
 
- if(o.kind=='catalog'&&Array.isArray(o.packs)){CAT=o.packs.slice(0,30).map(p=>String(new URL(p.url,base)));$('ic').innerHTML=o.packs.slice(0,30).map((p,i)=>`<div class="rw"><span>${esc(p.name||'Pack')} <small class="hint">${esc(p.type||'')}</small></span><button class="btn g" style="width:auto;margin:0;padding:8px 14px" onclick="impUrl(CAT[${i}])">Add</button></div>`).join('');msg('Pick a pack to add');return}
  if(o.kind!='pack'||!Array.isArray(o.items))throw 0;
  const t=o.type=='sticker'?'sticker':'emoji',em=t=='emoji',items=[];msg('Importing…');
  for(const it of o.items.slice(0,em?200:60)){try{const d=await toD(it.d||it.url,base,em?72:256);items.push({n:em?uniq(cn(it.n||'emoji')):cn(it.n||'s')+items.length,d});if(em)PK.find(p=>p.id=='e').items.length}catch(e){}}
@@ -240,10 +229,8 @@ async function impObj(o,base){
  const np={id:uid(),name:String(o.name||'Imported').slice(0,40),type:t,items};
  if(em){const ex=new Set(allE().map(e=>e.n));np.items.forEach(i=>{let k=i.n,j=1;while(ex.has(k))k=i.n.slice(0,20)+(++j);i.n=k;ex.add(k)})}
  PK.push(np);spk();stab(em?'em':'sk');msg(`Added “${np.name}” (${items.length})`)}
-async function impUrl(u){u=String(u||$('iu').value).trim();if(!u)return;msg('Fetching…');try{const r=await fetch(u);if(!r.ok)throw 0;await impObj(await r.json(),u)}catch(e){msg('Could not import. Check the URL, and that your site allows CORS (Access-Control-Allow-Origin: *).')}}
 function impFile(){const i=document.createElement('input');i.type='file';i.accept='.json,.twpack,.twtheme,application/json';i.onchange=async()=>{try{await impObj(JSON.parse(await i.files[0].text()),location.href)}catch(e){msg('Invalid file')}};i.click()}
-const SITES=[['OpenMoji','https://openmoji.org/library/','Open-source emoji, free PNG/SVG downloads (CC BY-SA)'],['Emoji.gg','https://emoji.gg/','Community custom emoji, download as PNG'],['Slackmojis','https://slackmojis.com/','Huge library of custom emoji, PNG/GIF'],['Microsoft Fluent Emoji','https://github.com/microsoft/fluentui-emoji','Full emoji set on GitHub (MIT)'],['Google Noto Emoji','https://github.com/googlefonts/noto-emoji','Full emoji set on GitHub (open licence)'],['Sticker.ly','https://sticker.ly/','Sticker packs (WhatsApp/Telegram), mostly via their app'],['GetStickerPack','https://getstickerpack.com/','WhatsApp/Telegram sticker packs']];
-const impUI=()=>`<div class="pkc imp"><div class="rw"><button class="ib" onclick="impFile()" title="Import files" aria-label="Import files" data-i="clip"></button><button class="ib" onclick="$('iur').classList.toggle('on')" title="Import from a link" aria-label="Import from a link" data-i="link"></button></div><div id="iur"><input type="text" id="iu" placeholder="https://…/pack.twpack.json"><button class="ib p" onclick="impUrl()" title="Import" aria-label="Import" data-i="ck"></button></div><div id="ic"></div><p class="hint" id="ims"></p></div>`;
+const impUI=()=>`<div class="pkc imp"><div class="rw"><button class="ib" onclick="impFile()" title="Import files" aria-label="Import files" data-i="clip"></button></div><p class="hint" id="ims"></p></div>`;
 function packsUI(t){const em=t=='emoji';return PK.filter(p=>p.type==t).map(p=>`<div class="pkc"><div class="rw"><b>${esc(p.name)}</b><span class="hint">${p.items.length}</span><div class="pa"><button class="ib sm" onclick="addTo('${p.id}')" title="Add images" aria-label="Add images" data-i="plus"></button><button class="ib sm" onclick="this.closest('.pkc').classList.toggle('open')" title="More" aria-label="More" data-i="dots"></button></div></div><div class="pm"><button class="ib sm" onclick="expPk('${p.id}')" title="Export" aria-label="Export" data-i="dl"></button><button class="ib sm" onclick="shPk('${p.id}')" title="Share" aria-label="Share" data-i="share"></button>${p.id.length>1?`<button class="ib sm" onclick="renPk('${p.id}')" title="Rename" aria-label="Rename" data-i="edit"></button><button class="ib sm" onclick="delPk('${p.id}')" title="Delete" aria-label="Delete" data-i="trash"></button>`:''}</div><div class="pg${em?'':' lg'}">${p.items.map((e,i)=>`<div class="it" title="${em?':'+e.n+':':''}" onclick="renIt('${p.id}',${i})"><img src="${e.d}" alt=""><i class="x" onclick="event.stopPropagation();delIt('${p.id}',${i})">${ic('x')}</i></div>`).join('')}</div></div>`).join('')+impUI()}
 /* picker */
 const UE='😀😂🥹😍😘😎🤔😴😭😡🥳🤯👍👎👏🙏💪🔥✨❤️💜💙🎉🌈☕🍕🐱🐶🌸🌙⭐💯✅❌👀🙌🤝😅😉😇🤗🥰'.match(/\p{Extended_Pictographic}\uFE0F?/gu),ins=t=>{const i=$('inp'),a=i.selectionStart??i.value.length;i.value=i.value.slice(0,a)+t+i.value.slice(i.selectionEnd??a);i.focus();const p=a+t.length;i.setSelectionRange(p,p)};
@@ -265,7 +252,6 @@ function openStudio(k){go('studio');stab(k||stk)}
 
 
 const _dr=draw;draw=function(){_dr();if(cur)document.querySelectorAll('.row').forEach(r=>r.classList.toggle('act',r.dataset.id==cur.id))};
-{const u=new URLSearchParams(location.search).get('pack');if(u)setTimeout(()=>dlg('Import emoji/sticker pack from '+u+'?','Import',async()=>{await impUrl(u);go('studio')}),600)}
 
 /* polls */
 const pcl=p=>{if(!p||typeof p!='object'||!Array.isArray(p.o))return;const o=p.o.slice(0,8).map(s=>String(s).slice(0,80)).filter(Boolean);return o.length>1?{q:String(p.q||'').slice(0,200),o,multi:!!p.multi}:undefined};
@@ -327,10 +313,9 @@ const rxUI=()=>`<div class="pg">${RXL().map((k,i)=>`<div class="it">${rxi(k)}<i 
 async function impFiles(fs){fs=[...fs];const t=stk=='sk'?'sticker':'emoji';msg('Reading…');try{
  const js=fs.find(f=>/\.(json|twpack|twtheme)$/i.test(f.name));if(js){await impObj(JSON.parse(await js.text()),location.href);return}
  const imgs=[];let name='Imported';
- for(const f of fs){if(/\.(zip|wastickers)$/i.test(f.name)){const z=await JSZip.loadAsync(f);name=f.name.replace(/\.[^.]+$/,'');for(const e of Object.values(z.files)){const m=e.name.match(/\.(png|webp|jpe?g|gif)$/i);if(!e.dir&&m&&!/tray|icon/i.test(e.name))imgs.push(new File([await e.async('blob')],e.name.split('/').pop(),{type:'image/'+m[1].toLowerCase().replace('jpg','jpeg')}))}}else if(f.type.startsWith('image/'))imgs.push(f)}
+ for(const f of fs){if(f.type.startsWith('image/'))imgs.push(f)}
  if(!imgs.length)throw 0;const p={id:uid(),name:name.slice(0,40),type:t,items:[]};PK.push(p);await addItems(p.id,imgs);msg(`Added “${p.name}” (${p.items.length})`)}catch(e){msg('Could not read those files. Try a .zip, .wastickers, images, or a .twpack.json.')}}
-function impFile(){const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='.json,.twpack,.twtheme,.zip,.wastickers,image/*';i.onchange=()=>i.files.length&&impFiles(i.files);i.click()}
-async function impUrl(u){u=String(u||$('iu').value).trim();if(!u)return;msg('Fetching…');try{const r=await fetch(u);if(!r.ok)throw 0;const ct=r.headers.get('content-type')||'';if(/json|text\/plain/.test(ct)||/\.json(\?|$)/i.test(u))return await impObj(await r.json(),u);const b=await r.blob();await impFiles([new File([b],u.split('?')[0].split('/').pop()||'pack',{type:b.type})])}catch(e){msg('Could not import from that link. Many sites block direct downloads, so download the zip or images first, then use “Import files” (or drop them here).')}}
+function impFile(){const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='.json,.twpack,.twtheme,image/*';i.onchange=()=>i.files.length&&impFiles(i.files);i.click()}
 addEventListener('dragover',e=>{if($('studio').classList.contains('on'))e.preventDefault()});addEventListener('drop',e=>{if(!$('studio').classList.contains('on')||(stk!='em'&&stk!='sk'))return;e.preventDefault();impFiles(e.dataTransfer.files)});
 
 /* voice calls (audio over the existing WebRTC link) */
@@ -386,7 +371,7 @@ bind=function(ch){const p=pc;_bind(ch);const c=S.chats[S.chats.length-1];c.cs='c
  const on=ch.onopen,cl=ch.onclose;
  ch.onopen=()=>{on();c.cs='connected';c.t0=Date.now();
   ['o','r','j','a','pass'].forEach(i=>{const e=$(i);if(e)e.value=''});['qo','qa'].forEach(i=>{const e=$(i);if(e){e.innerHTML='';e.style.display='none'}});
-  nToast('[ck] Connected to '+c.name);nDraw();nSayHello(c)};
+  nDraw();nSayHello(c)};
  ch.onclose=()=>{cl();c.cs='closed';c.t1=Date.now();nToast('[warn] '+c.name+' disconnected');nDraw();nMusicDrop(c)};
  if(p)p.onconnectionstatechange=()=>{if(p.connectionState=='failed'){c.cs='failed';nToast('[x] Connection to '+c.name+' failed')}else if(p.connectionState=='disconnected')c.cs='unstable';else if(p.connectionState=='connected'&&c.live)c.cs='connected';status();nDraw()}};
 const _status=status;status=function(){_status();if(cur&&!cur.typing&&!cur.bot)$('cs').innerHTML=cur.live?(cur.cs=='unstable'?'connection unstable…':'connected · direct'):(cur.cs=='connecting'?'connecting…':'disconnected')};
@@ -404,7 +389,7 @@ async function nDraw(){if(!$('nearby').classList.contains('on'))return;const all
  $('ndot').className='dot '+(live.length?'on':all.some(c=>c.cs=='connecting')?'wt':'bad');
  $('nban').textContent=live.length?'Direct device-to-device · no chat server':'Offline · tap "Add someone nearby" to start';
  const rows=await Promise.all(all.map(async c=>({c,i:await nInfo(c)})));
- nSet('nlist',rows.length?rows.map(({c,i})=>{const[k,l]=nState(c);return `<div class="np">${av(c.name,38,c.pic)}<div class="m"><b>${esc(c.name)}</b><small>${c.live?(i?esc(i.kind)+(i.rtt!=null?' · '+i.rtt+' ms':'')+(i.proto?' · '+i.proto:''):'Direct')+(c.t0?' · for '+nAgo(c.t0):''):(c.t1?'Lost '+nAgo(c.t1)+' ago':'Waiting for link')}${N.have[c.id]===(N.t&&N.t.id)&&c.live?' · in sync':''}</small></div><span class="pill ${k}">${l}</span>${c.live?`<button class="ib sm" onclick="nDrop('${c.id}')" title="Disconnect" aria-label="Disconnect">${ic('linkoff')}</button>`:`<button class="ib sm" onclick="${c.near?'nRescan()':'newConn()'}" title="Reconnect" aria-label="Reconnect">${ic('reset')}</button>`}</div>`}).join(''):'<p class="hint" style="margin:0">No connections yet.</p>')}
+ nSet('nlist',rows.length?rows.map(({c,i})=>{const[k,l]=nState(c);return `<div class="np">${av(c.name,38,c.pic)}<div class="m"><b>${esc(c.name)}</b><small>${c.live?(i?esc(i.kind)+(i.rtt!=null?' · '+i.rtt+' ms':'')+(i.proto?' · '+i.proto:''):'Direct')+(c.t0?' · for '+nAgo(c.t0):''):(c.t1?'Lost '+nAgo(c.t1)+' ago':'Waiting for link')}${N.have[c.id]===(N.t&&N.t.id)&&c.live?' · in sync':''}</small></div><span class="pill ${k}">${l}</span>${c.live?`<button class="ib sm p" onclick="openChat('${c.id}')" title="Open chat" aria-label="Open chat">${ic('chat')}</button><button class="ib sm" onclick="nDrop('${c.id}')" title="Disconnect" aria-label="Disconnect">${ic('linkoff')}</button>`:`<button class="ib sm" onclick="${c.near?'nRescan()':'newConn()'}" title="Reconnect" aria-label="Reconnect">${ic('reset')}</button>`}</div>`}).join(''):'<p class="hint" style="margin:0">No connections yet.</p>')}
 function nDrop(id){const c=S.chats.find(x=>x.id==id);if(!c)return;c.cs='closed';try{c.dc&&c.dc.close()}catch(e){}try{c.pc&&c.pc.close()}catch(e){}c.live=0;c.t1=Date.now();status();draw();nDraw()}
 function nDropAll(){nLive().forEach(c=>nDrop(c.id))}
 /* --- send to everyone nearby --- */
@@ -452,57 +437,64 @@ setInterval(()=>{nLive().forEach(c=>tx(c,{t:'nping',k:'p',ts:Date.now()}))},8000
 (function(){const b=document.createElement('button');b.className='ib hmusic';b.title='Listen together';b.innerHTML=ic('music');b.onclick=()=>{if(!cur||!cur.live){nToast('Connect with your friend first');return}nMusicOpen(cur.id)};const p=document.querySelector('#chat .bar .ib[title="Voice call"]');if(p)p.before(b)})();
 icons();
 
-/* Auto-scan nearby devices (same network), accept-to-connect */
-const NB={tk:0,done:{},ws:{},on:0,off:0,id:'',hash:'',pool:{},d:{},msg:'Not scanning',tm:null};
+/* Nearby: find devices on the same network, ask and accept, then the chat opens on both. */
+const NB={tk:0,done:{},ws:{},on:0,off:0,id:'',hash:'',pool:{},d:{},msg:'Not scanning',tm:null,fast:[],last:'',lt:0,busy:0,at:0};
 const TRK=['wss://tracker.openwebtorrent.com','wss://tracker.webtorrent.dev','wss://tracker.btorrent.xyz'];
 const STUN=[{urls:'stun:stun.l.google.com:19302'}];
 const gid=()=>Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');
 async function sha1(t){return String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-1',new TextEncoder().encode(t))))}
-function nIP(){return new Promise(r=>{let done=0;const p=new RTCPeerConnection({iceServers:STUN}),f=v=>{if(done)return;done=1;try{p.close()}catch(e){}r(v)};p.createDataChannel('x');
- p.onicecandidate=e=>{const c=e.candidate&&e.candidate.candidate;if(c&&/ typ srflx/.test(c))f(c.split(' ')[4])};p.createOffer().then(o=>p.setLocalDescription(o)).catch(()=>f(null));setTimeout(()=>f(null),6000)})}
-async function nMkOffer(){const p=new RTCPeerConnection({iceServers:STUN}),ch=p.createDataChannel('c');await p.setLocalDescription(await p.createOffer());
- await new Promise(r=>{if(p.iceGatheringState=='complete')return r();p.onicegatheringstatechange=()=>p.iceGatheringState=='complete'&&r();setTimeout(r,2500)});
- const id=gid();NB.pool[id]={p,ch,t:Date.now()};return{offer_id:id,offer:{type:'offer',sdp:p.localDescription.sdp}}}
-async function nAnnounce(){if(!NB.on)return;const now=Date.now();
+/* Your public address, read from the offers' own STUN candidates (one gather instead of a separate lookup). Only used to hash a meeting-room name. */
+function nPubIP(offers){for(const o of offers){const m=/candidate:\S+ \d+ udp \d+ (\S+) \d+ typ srflx/i.exec(o.offer.sdp);if(m)return m[1]}return null}
+/* wait for ICE gathering, but never long: done, or 250 ms after the first public candidate, or 1.8 s at most */
+function nGather(p){return new Promise(r=>{let t2=0,t1=0;const f=()=>{clearTimeout(t1);clearTimeout(t2);p.removeEventListener('icegatheringstatechange',g);p.removeEventListener('icecandidate',h);r()},g=()=>{if(p.iceGatheringState=='complete')f()},h=e=>{if(e.candidate&&/ typ srflx/.test(e.candidate.candidate)&&!t2)t2=setTimeout(f,250)};if(p.iceGatheringState=='complete')return r();t1=setTimeout(f,1800);p.addEventListener('icegatheringstatechange',g);p.addEventListener('icecandidate',h)})}
+async function nMkOffer(){const p=new RTCPeerConnection({iceServers:STUN}),ch=p.createDataChannel('c');await p.setLocalDescription(await p.createOffer());await nGather(p);const id=gid();NB.pool[id]={p,ch,t:Date.now()};return{offer_id:id,offer:{type:'offer',sdp:p.localDescription.sdp}}}
+function nSendOffers(offers){NB.last=JSON.stringify({action:'announce',info_hash:NB.hash,peer_id:NB.id,numwant:offers.length,uploaded:0,downloaded:0,left:0,event:'started',offers});NB.lt=Date.now();Object.values(NB.ws).forEach(w=>w.readyState==1&&w.send(NB.last))}
+async function nAnnounce(){if(!NB.on||!NB.hash||NB.busy)return;NB.busy=1;const tk=NB.tk;try{const now=Date.now();
  for(const k in NB.pool){const v=NB.pool[k];if(!v.used&&now-v.t>45000){try{v.p.close()}catch(e){}delete NB.pool[k]}}
- const offers=await Promise.all([0,1,2].map(nMkOffer));if(!NB.on)return;const m=JSON.stringify({action:'announce',info_hash:NB.hash,peer_id:NB.id,numwant:offers.length,uploaded:0,downloaded:0,left:0,event:'started',offers});
- Object.values(NB.ws).forEach(w=>w.readyState==1&&w.send(m))}
+ const offers=await Promise.all([0,1,2].map(nMkOffer));if(!NB.on||NB.tk!==tk){offers.forEach(o=>{const v=NB.pool[o.offer_id];if(v){try{v.p.close()}catch(e){}delete NB.pool[o.offer_id]}});return}nSendOffers(offers)}catch(e){}finally{NB.busy=0}}
+/* a device we ignore (lower id) just appeared: announce right away so it can answer us instead of waiting for the next round */
+function nSoon(){const n=Date.now();if(n-NB.at<2500)return;NB.at=n;nAnnounce()}
 function nSock(u){if(!NB.on)return;let w;try{w=new WebSocket(u)}catch(e){return}NB.ws[u]=w;let up=0;
- w.onopen=()=>{up=1;nAnnounce()};
- w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.info_hash!==NB.hash||!/^[a-z0-9]{20}$/.test(m.peer_id||'')||m.peer_id===NB.id||(m.offer_id!=null&&typeof m.offer_id!='string'))return;
+ w.onopen=()=>{up=1;if(NB.last&&Date.now()-NB.lt<30000)w.send(NB.last);else nAnnounce()};
+ w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(!m||m.info_hash!==NB.hash||!/^[a-z0-9]{20}$/.test(m.peer_id||'')||m.peer_id===NB.id||(m.offer_id!=null&&typeof m.offer_id!='string'))return;
   if(m.offer&&m.offer_id)nOnOffer(w,m);else if(m.answer&&m.offer_id)nOnAnswer(m)};
- w.onclose=()=>{if(NB.on&&NB.ws[u]===w)setTimeout(()=>nSock(u),up?4000:15000)}}
-async function nOnOffer(w,m){if(m.peer_id<=NB.id||NB.d[m.peer_id]||(NB.done[m.peer_id]&&NB.done[m.peer_id].live)||Object.keys(NB.d).length>=8)return;
+ w.onclose=()=>{if(NB.on&&NB.ws[u]===w)setTimeout(()=>{if(NB.on&&NB.ws[u]===w)nSock(u)},up?3000:12000)}}
+async function nOnOffer(w,m){if(typeof m.offer!='object'||!m.offer||typeof m.offer.sdp!='string'||m.offer.sdp.length>20000)return;
+ if(NB.d[m.peer_id]||(NB.done[m.peer_id]&&NB.done[m.peer_id].live)||Object.keys(NB.d).length>=8)return;
+ if(m.peer_id<=NB.id){nSoon();return}
  const p=new RTCPeerConnection({iceServers:STUN});NB.d[m.peer_id]={id:m.peer_id,p,st:'link',name:'Nearby device'};
  p.ondatachannel=e=>nChan(m.peer_id,p,e.channel);
- try{await p.setRemoteDescription(m.offer);await p.setLocalDescription(await p.createAnswer());
-  await new Promise(r=>{if(p.iceGatheringState=='complete')return r();p.onicegatheringstatechange=()=>p.iceGatheringState=='complete'&&r();setTimeout(r,2500)});
+ try{await p.setRemoteDescription({type:'offer',sdp:m.offer.sdp});await p.setLocalDescription(await p.createAnswer());await nGather(p);
   w.send(JSON.stringify({action:'announce',info_hash:NB.hash,peer_id:NB.id,to_peer_id:m.peer_id,offer_id:m.offer_id,answer:{type:'answer',sdp:p.localDescription.sdp}}));
   setTimeout(()=>{const d=NB.d[m.peer_id];if(d&&d.st=='link'&&!d.ch){try{p.close()}catch(e){}delete NB.d[m.peer_id]}},20000)}catch(e){try{p.close()}catch(x){}delete NB.d[m.peer_id]}}
-function nOnAnswer(m){const v=NB.pool[m.offer_id];if(!v||v.used||NB.d[m.peer_id]||(NB.done[m.peer_id]&&NB.done[m.peer_id].live))return;v.used=1;NB.d[m.peer_id]={id:m.peer_id,p:v.p,st:'link',name:'Nearby device'};
- v.p.setRemoteDescription(m.answer).then(()=>nChan(m.peer_id,v.p,v.ch)).catch(()=>{delete NB.d[m.peer_id]})}
-function nChan(id,p,ch){const d=NB.d[id];if(!d)return;d.ch=ch;const hi=()=>ch.send(JSON.stringify({t:'nhi',name:S.name}));ch.onopen=hi;if(ch.readyState=='open')hi();
+function nOnAnswer(m){const v=NB.pool[m.offer_id];if(!v||v.used||NB.d[m.peer_id]||(NB.done[m.peer_id]&&NB.done[m.peer_id].live)||!m.answer||typeof m.answer.sdp!='string'||m.answer.sdp.length>20000)return;v.used=1;NB.d[m.peer_id]={id:m.peer_id,p:v.p,st:'link',name:'Nearby device'};
+ v.p.setRemoteDescription({type:'answer',sdp:m.answer.sdp}).then(()=>nChan(m.peer_id,v.p,v.ch)).catch(()=>{delete NB.d[m.peer_id]})}
+function nChan(id,p,ch){const d=NB.d[id];if(!d)return;d.ch=ch;const hi=()=>{try{ch.send(JSON.stringify({t:'nhi',name:S.name}))}catch(e){}};ch.onopen=hi;if(ch.readyState=='open')hi();
  ch.onmessage=e=>nMsg(d,e.data);ch.onclose=()=>{if(d.st!='adopted'&&NB.d[id]===d){delete NB.d[id];nDraw()}};
  setTimeout(()=>{if(d.st=='link'&&NB.d[id]===d){try{p.close()}catch(e){}delete NB.d[id];nDraw()}},20000)}
 const nSend=(d,o)=>{try{d.ch.send(JSON.stringify(o))}catch(e){}};
 function nMsg(d,raw){if(typeof raw!='string'||raw.length>2000)return;let o;try{o=JSON.parse(raw)}catch(e){return}if(!o||typeof o.t!='string')return;
- if(o.t=='nhi'){d.name=String(o.name||'Nearby device').slice(0,30);if(d.st=='link')d.st='found'}
+ if(o.t=='nhi'){d.name=String(o.name||'Nearby device').replace(/[\u0000-\u001f]/g,'').trim().slice(0,30)||'Nearby device';if(d.st=='link')d.st='found'}
  else if(d.st=='link')return;
- else if(o.t=='nreq'){if(d.st=='asked'){nSend(d,{t:'nok'});nAdopt(d)}else{d.st='incoming';nToast('[wifi] '+d.name+' wants to connect',()=>go('nearby'))}}
+ else if(o.t=='nreq'){if(d.st=='asked'){nSend(d,{t:'nok'});nAdopt(d)}else if(d.st!='adopted'){d.st='incoming';nToast('[wifi] '+d.name+' wants to connect',()=>go('nearby'));window.nReqPrompt&&nReqPrompt(d)}}
  else if(o.t=='nok'&&d.st=='asked')nAdopt(d);
- else if(o.t=='nno'&&d.st=='asked'){d.st='found';nToast(d.name+' declined')}
+ else if(o.t=='nno'&&d.st=='asked'){clearTimeout(d.ask);d.st='found';nToast(d.name+' declined')}
  nDraw()}
-function nAsk(id){const d=NB.d[id];if(!d)return;d.st='asked';nSend(d,{t:'nreq'});nDraw()}
-function nAccept(id){const d=NB.d[id];if(!d)return;nSend(d,{t:'nok'});nAdopt(d)}
+function nAsk(id){const d=NB.d[id];if(!d||d.st=='asked')return;d.st='asked';nSend(d,{t:'nreq'});clearTimeout(d.ask);d.ask=setTimeout(()=>{if(NB.d[id]===d&&d.st=='asked'){d.st='found';nToast(d.name+' did not answer');nDraw()}},40000);nDraw()}
+function nAccept(id){const d=NB.d[id];if(!d||d.st=='adopted')return;nSend(d,{t:'nok'});nAdopt(d)}
 function nDecline(id){const d=NB.d[id];if(!d)return;nSend(d,{t:'nno'});d.st='found';nDraw()}
-function nAdopt(d){d.st='adopted';if(!nLive().length)key=null;pc=d.p;bind(d.ch);const c=window.__lb||S.chats[S.chats.length-1];c.name=d.name;c.near=1;NB.done[d.id]=c;if(d.ch.readyState=='open')d.ch.onopen();delete NB.d[d.id];nDraw();
+function nAdopt(d){if(d.st=='adopted')return;d.st='adopted';clearTimeout(d.ask);if(!nLive().length)key=null;pc=d.p;bind(d.ch);const c=window.__lb||S.chats[S.chats.length-1];c.name=d.name;c.near=1;NB.done[d.id]=c;if(d.ch.readyState=='open')d.ch.onopen();delete NB.d[d.id];nDraw();
  [700,2200].forEach(ms=>setTimeout(()=>{if(c.live&&c.dc===d.ch&&d.ch.readyState=='open'){tx(c,{t:'pf',name:S.name,pic:S.pic});if(!c.hi||ms>1000){c.hi=1;nSayHello(c)}}},ms))}
-async function nStart(){if(NB.on)return;if(!window.RTCPeerConnection||!(window.crypto&&crypto.subtle)){NB.msg='Scanning needs a secure page (https or a saved file).';nDraw();return}NB.on=1;NB.off=0;NB.msg='Detecting your network…';nDraw();
- const tk=++NB.tk;let ip=null;try{ip=await nIP()}catch(e){}if(!NB.on||NB.tk!==tk)return;if(!ip){NB.on=0;NB.msg='Could not detect your network. Check your internet and try again.';nDraw();return}
- NB.hash=await sha1('telewish-nearby-v1:'+ip);NB.id=gid();if(!NB.on||NB.tk!==tk)return;TRK.forEach(nSock);NB.tm=setInterval(nAnnounce,12000);NB.msg='Scanning · visible to nearby devices';nDraw()}
+async function nStart(){if(NB.on)return;if(!window.RTCPeerConnection||!(window.crypto&&crypto.subtle)){NB.msg='Nearby needs a secure page (https or localhost).';nDraw();return}
+ NB.on=1;NB.off=0;NB.hash='';NB.last='';NB.msg='Looking for your network…';nDraw();const tk=++NB.tk;
+ let offers;try{offers=await Promise.all([0,1,2].map(nMkOffer))}catch(e){offers=[]}
+ if(!NB.on||NB.tk!==tk)return;const ip=nPubIP(offers);
+ if(!ip){for(const k in NB.pool){try{NB.pool[k].p.close()}catch(e){}}NB.pool={};NB.on=0;NB.msg=navigator.onLine===false?'You are offline. Connect to Wi-Fi and try again.':'Could not detect your network. Check your internet and tap rescan.';nDraw();return}
+ NB.hash=await sha1('telewish-nearby-v1:'+ip);NB.id=gid();if(!NB.on||NB.tk!==tk)return;
+ nSendOffers(offers);TRK.forEach(nSock);NB.fast=[2500,6000].map(ms=>setTimeout(nAnnounce,ms));NB.tm=setInterval(nAnnounce,10000);NB.msg='Visible to devices on your network';nDraw()}
 function nRescan(){nStop();nStart();nToast('Scanning again…')}
-function nStop(){NB.on=0;NB.off=1;NB.tk++;clearInterval(NB.tm);Object.values(NB.ws).forEach(w=>{try{w.close()}catch(e){}});NB.ws={};
- for(const k in NB.pool){try{NB.pool[k].p.close()}catch(e){}}NB.pool={};for(const k in NB.d){if(NB.d[k].st!='adopted'){try{NB.d[k].p.close()}catch(e){}delete NB.d[k]}}NB.msg='Not scanning';nDraw()}
+function nStop(){NB.on=0;NB.off=1;NB.tk++;NB.busy=0;clearInterval(NB.tm);NB.fast.forEach(clearTimeout);NB.fast=[];NB.last='';NB.hash='';Object.values(NB.ws).forEach(w=>{try{w.close()}catch(e){}});NB.ws={};
+ for(const k in NB.pool){const v=NB.pool[k];if(!v.used){try{v.p.close()}catch(e){}}}NB.pool={};for(const k in NB.d){if(NB.d[k].st!='adopted'){try{NB.d[k].p.close()}catch(e){}delete NB.d[k]}}NB.msg='Not scanning';nDraw()}
 function nScanUI(){const e=$('nscan');if(!e)return;const L=Object.values(NB.d).filter(d=>d.st!='link'&&d.st!='adopted');
  nSet(e,`<div class="nb"><span class="dot ${NB.on&&NB.hash?'on':NB.on?'wt':'bad'}"></span><span>${esc(NB.msg)}</span></div>`+
  (L.length?L.map(d=>`<div class="np">${av(d.name,38)}<div class="m"><b>${esc(d.name)}</b><small>${d.st=='incoming'?'Wants to connect with you':d.st=='asked'?'Waiting for them to accept…':'Nearby · on your network'}</small></div>${d.st=='incoming'?`<button class="ib sm p" onclick="nAccept('${d.id}')" title="Accept" aria-label="Accept">${ic('ck')}</button><button class="ib sm" onclick="nDecline('${d.id}')" title="Decline" aria-label="Decline">${ic('x')}</button>`:d.st=='asked'?'<span class="pill wt">Requested</span>':`<button class="ib sm p" onclick="nAsk('${d.id}')" title="Connect" aria-label="Connect">${ic('plus')}</button>`}</div>`).join(''):(NB.on&&NB.hash?'<p class="hint" style="margin:0">Searching… Ask a friend on the same Wi-Fi to open Nearby.</p>':''))+
@@ -611,12 +603,9 @@ async function id3(b,m){const h=new Uint8Array(await b.slice(0,10).arrayBuffer()
   if(id=='TIT2'){const t=dec(f.subarray(1),e);if(t)m.title=t}else if(id=='TPE1'){const t=dec(f.subarray(1),e);if(t)m.artist=t}
   else if(id=='APIC'&&!m.cover){let i=1;while(f[i])i++;const mt=dec(f.subarray(1,i),0);i=skipZ(f,i+2,e);const im=f.subarray(i);if(im.length>200)m.cover=URL.createObjectURL(new Blob([im],{type:/^image\//.test(mt)?mt:'image/jpeg'}))}
   else if(id=='USLT'&&!m.lines&&!m.plain){const i=skipZ(f,4,e),t=dec(f.subarray(i),e);m.lines=parseLrc(t);if(!m.lines)m.plain=t}}}
-async function mLoad(url){const m=MC[url];try{const b=await(await fetch(url)).blob();await id3(b,m)}catch(e){}mDone(url);
- const t=cln(m.title);if(t){if(!m.cover||!m.artist){try{const r=await(await fetch('https://itunes.apple.com/search?entity=song&limit=3&term='+encodeURIComponent((m.artist?cln(m.artist)+' ':'')+t))).json(),x=(r.results||[]).find(y=>nrm(y.trackName).includes(nrm(t))||nrm(t).includes(nrm(y.trackName)));if(x){if(!m.cover&&x.artworkUrl100)m.cover=x.artworkUrl100.replace(/\d+x\d+bb/,'600x600bb');if(!m.artist)m.artist=x.artistName}}catch(e){}mDone(url)}
-  if(!m.lines&&!m.plain){try{const r=await(await fetch('https://lrclib.net/api/search?track_name='+encodeURIComponent(t)+(m.artist?'&artist_name='+encodeURIComponent(cln(m.artist)):''))).json(),x=r.find(y=>y.syncedLyrics)||r.find(y=>y.plainLyrics);if(x){m.lines=x.syncedLyrics?parseLrc(x.syncedLyrics):null;if(!m.lines)m.plain=x.plainLyrics||''}}catch(e){}}}
- m.ly='done';mDone(url)}
+var mLoad;
 function mDone(url){mcPaint(url);mpaint()}
-const lyH=m=>m.lines?m.lines.map((l,i)=>`<p data-i="${i}" data-t="${l.t}">${esc(l.x)||ic('music')}</p>`).join(''):m.plain?m.plain.split(/\r?\n/).map(l=>`<p class="pl">${esc(l)||'&nbsp;'}</p>`).join(''):`<p class="lyn">${m.ly=='wait'?'Looking for lyrics…':'No lyrics found · tap to retry'}</p>`;
+const lyH=m=>m.lines?m.lines.map((l,i)=>`<p data-i="${i}" data-t="${l.t}">${esc(l.x)||ic('music')}</p>`).join(''):m.plain?m.plain.split(/\r?\n/).map(l=>`<p class="pl">${esc(l)||'&nbsp;'}</p>`).join(''):`<p class="lyn">No lyrics in this file</p>`;
 function lyTick(box,m,t){if(!box||!m.lines)return;let k=-1;for(let i=0;i<m.lines.length;i++){if(m.lines[i].t<=t+.15)k=i;else break}if(box._k===k)return;box._k=k;[...box.children].forEach((e,i)=>e.classList.toggle('on',i==k));const e=box.children[k];if(e)box.scrollTo({top:e.offsetTop-box.clientHeight/2+e.clientHeight/2,behavior:'smooth'})}
 const cvH=m=>m.cover?`<img src="${m.cover}" alt="" onerror="this.remove()">`:'';
 /* chat music card */
@@ -682,11 +671,7 @@ const bars5=a=>a.map(h=>`<i style="height:${h}px"></i>`).join('');
 wvh=function(f){if(f.url){if(PKS[f.url])return bars5(PKS[f.url]);mPk(f.url)}return _wvh(f)};
 const _vp5=vp;vp=function(){_vp5.apply(this,arguments);if(au)au.playbackRate=VR};
 document.addEventListener('click',e=>{const sp=e.target.closest('.vn>span');if(!sp)return;e.stopPropagation();VR=VR==1?1.5:VR==1.5?2:1;sp.dataset.d=sp.dataset.d||sp.textContent;sp.textContent=VR==1?sp.dataset.d:VR+'x';if(au)au.playbackRate=VR;hp('t')},true);
-/* link previews (microlink.io) */
 const _ceh5=ceh;ceh=function(h,ce){return _ceh5(h,ce).replace(/(https?:\/\/[^\s<]+)/g,'<a class="lk2" href="$1" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">$1</a>')};
-const LPC={};
-function lpGet(u){return LPC[u]||(LPC[u]=fetch('https://api.microlink.io/?url='+encodeURIComponent(u)).then(r=>r.json()).then(j=>j&&j.status=='success'?{t:j.data.title||'',p:j.data.publisher||new URL(u).hostname,i:(j.data.image&&j.data.image.url)||(j.data.logo&&j.data.logo.url)||''}:null).catch(()=>null))}
-function lpScan(){if(!(LS('twlp')==='1'))return;document.querySelectorAll('#msgs .b:not(.lpd)').forEach(b=>{const a=b.querySelector('a.lk2');if(!a)return;b.classList.add('lpd');const u=a.href;lpGet(u).then(d=>{if(!d||!b.isConnected||b.querySelector('.lpc')||(!d.t&&!d.i))return;const c=document.createElement('a');c.className='lpc';c.href=u;c.target='_blank';c.rel='noopener noreferrer';c.onclick=e=>e.stopPropagation();c.innerHTML=(d.i?`<img src="${esc(d.i)}" alt="" onerror="this.remove()">`:'')+`<div><b>${esc(d.t||u)}</b><small>${esc(d.p)}</small></div>`;b.insertBefore(c,b.querySelector('.meta'));const m=$('msgs');if(m.scrollHeight-m.scrollTop-m.clientHeight<200)m.scrollTop=1e9})})}
 /* AirDrop-style transfer ring + drop files anywhere */
 const XF={o:null,was:0},_tx5=tx;
 tx=function(c,o){if(o&&o.t=='f')XF.o={id:o.id,n:o.n,i:0,name:o.name};else if(o&&o.t=='fc'&&XF.o&&XF.o.id==o.id)XF.o.i=o.i+1;return _tx5(c,o)};
@@ -699,7 +684,7 @@ function nqAdd(fs){if(!fs.length)return;if(!N.t){nPick(fs.shift())}NQ.push(...fs
 N.a.addEventListener('ended',()=>{const f=NQ.shift();nqUI();if(f){nPick(f);nAutoPlay()}});
 function singT(){$('music').classList.toggle('sing');hp('t')}
 /* settings state */
-$('hpk').checked=on_('twhp');$('fxk').checked=on_('twfx');$('lpk').checked=(LS('twlp')==='1');nqUI();icons();
+$('hpk').checked=on_('twhp');nqUI();icons();
 
 /* ===== v6: profile cards, per-friend chat colours, onboarding ===== */
 const _o6=open_;open_=function(id){_o6(id);const a=$('cav');a.style.cursor='pointer';a.onclick=pcOpen};
@@ -708,14 +693,6 @@ function pcOpen(){if(!cur)return;hp('t');const n=cur.msgs.filter(x=>!x.del).leng
     <div class="pcs"><div title="Messages">${ic('chat')}<b>${n}</b></div><div title="Files">${ic('clip')}<b>${f}</b></div><div title="Sent">${ic('send')}<b>${cur.msgs.filter(x=>x.me).length}</b></div></div>
     <button class="btn" onclick="pcClose()" aria-label="Done" style="margin:0">${ic('ck')}</button>`;$('pc').classList.add('on')}
 function pcClose(){$('pc').classList.remove('on')}
-/* onboarding */
-const OB=[['send','Welcome','Private chat straight between phones. No accounts, no servers reading your messages.',1],
- ['qr','Pair with a QR','Tap Connect or Nearby, scan your friend’s code, and you’re linked directly. Sounds, haptics and effects come along.'],
- ['music','Do more together','Voice notes, shared whiteboard with live cursors, listen-together queue and sing-along mode.']];
-let obi=0;function obDraw(){const s=OB[obi],l=obi==OB.length-1;
- $('obb').innerHTML=`<div class="obi">${ic(s[0])}</div><h2>${s[1]}</h2><p class="hint">${s[2]}</p>${s[3]?`<input class="obn" id="obn" placeholder="Your name" value="${S.name=='Anonymous'?'':esc(S.name)}">`:''}
- <div class="obd">${OB.map((_,i)=>`<i class="${i==obi?'on':''}"></i>`).join('')}</div><button class="btn" onclick="obNext()">${l?'Get started':'Next'}</button>`}
-function obNext(){hp('t');const n=$('obn');if(n&&n.value.trim())setName(n.value.trim());if(obi<OB.length-1){obi++;obDraw()}else{LS('twob','1');$('ob').classList.remove('on');party();go('home')}}
 
 /* ===== v7: richer haptics, emoji effects, swipe cue, link preview loading ===== */
 const _hp7=hp;
@@ -734,10 +711,6 @@ renderMsgs=function(){_rm7.apply(this,arguments);try{if(!cur)return;const bs=[..
  if(FXR.test(l.m))return;const last=bs[bs.length-1];
  if(l.m.length>=4&&/[A-Z]/.test(l.m)&&l.m==l.m.toUpperCase()&&/!$/.test(l.m)){last&&last.classList.add('slam');hp('heavy');return}
 }catch(e){}};
-/* link previews: skeleton while loading, domain chip when unavailable */
-const _lpS=lpScan,_lpG=lpGet;
-lpScan=function(){document.querySelectorAll('#msgs .b:not(.lpd)').forEach(b=>{if(b.querySelector('a.lk2')&&!b.querySelector('.lps,.lpc')&&(LS('twlp')==='1')){const s=document.createElement('div');s.className='lps';b.insertBefore(s,b.querySelector('.meta'))}});_lpS()};
-lpGet=function(u){const p=_lpG(u);p.then(d=>{document.querySelectorAll('#msgs .lps').forEach(s=>s.remove());if(d)return;document.querySelectorAll('#msgs a.lk2').forEach(a=>{const b=a.closest('.b');if(a.href!=u||!b||b.querySelector('.lpc'))return;const c=document.createElement('a');c.className='lpc';c.href=u;c.target='_blank';c.rel='noopener noreferrer';c.onclick=e=>e.stopPropagation();let h=u;try{h=new URL(u).hostname}catch(e){}c.innerHTML='<div><b>'+esc(h)+'</b><small>Preview unavailable</small></div>';b.insertBefore(c,b.querySelector('.meta'))})});return p};
 
 /* ===== v9: icon-based system notifications, no emoji ===== */
 tsHtml=function(t){t=String(t);const m=t.match(/^\[(\w+)\]\s*/);if(!m)return '<span>'+esc(t)+'</span>';return '<span class="tic '+m[1]+'">'+ic(m[1])+'</span><span>'+esc(t.slice(m[0].length))+'</span>'};
@@ -885,8 +858,8 @@ rxStrict=function(o,c){const r=_rs15(o,c);if(!r||CHK[r.t])return r;const w=rxWin
 
 /* ===== v17: per-person always-accept, calm pop-ups, single Glass sound set ===== */
 let AAP={};try{AAP=JSON.parse(LS('twaap')||'{}')||{}}catch(e){}
-const isAA=c=>!!(c&&AAP[c.name]);
-function setAA(c,v){if(v)AAP[c.name]=1;else delete AAP[c.name];LS('twaap',JSON.stringify(AAP))}
+const isAA=c=>!!(c&&AAP[c.did||c.name]);
+function setAA(c,v){if(v)AAP[c.did||c.name]=1;else delete AAP[c.did||c.name];LS('twaap',JSON.stringify(AAP))}
 const _fRx=fRx;fRx=function(c,o,v){_fRx(c,o,v);if(isAA(c))fOk(c,o.id)};
 function fAlways(id){if(!cur)return;setAA(cur,1);const c=cur;fOk(c,id);Object.keys(c.pend||{}).forEach(k=>fOk(c,k));hp('t');nToast('Always accepting files from '+c.name)}
 function toggleAA(){closeMenu();if(!cur)return;const c=cur;setAA(c,!isAA(c));nToast(isAA(c)?'Always accepting files from '+c.name:'Files need your OK again')}
@@ -1020,7 +993,7 @@ const mClean=t=>String(t||'').replace(/\.[a-z0-9]{2,4}$/i,'').replace(/_+/g,' ')
  .replace(/\b(official\s*(music\s*)?(video|audio)|lyrics?(\s*video)?|audio|hd|hq|4k|320\s*kbps|remaster(ed)?(\s*\d{4})?|explicit|visuali[sz]er)\b/gi,' ')
  .replace(/\s*[\(\[]?\b(feat\.?|ft\.?|featuring)\b[^\)\]]*[\)\]]?/gi,' ').replace(/\s*-\s*topic\b/i,'').replace(/\s+/g,' ').trim();
 const mDur=url=>new Promise(r=>{const a=new Audio();a.preload='metadata';a.onloadedmetadata=()=>r(a.duration||0);a.onerror=()=>r(0);a.src=url;setTimeout(()=>r(0),7000)});
-const mFetch=async(u,ms)=>{for(let i=0;i<2;i++){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms||8000);try{const r=await fetch(u,{signal:ac.signal});clearTimeout(t);if(r.ok)return await r.json()}catch(e){clearTimeout(t)}}return null};
+const mFetch=async()=>null; /* no network lookups: details come only from the file's own tags */
 /* M4A / MP4 tags */
 function mp4tags(u,m){const dv=new DataView(u.buffer,u.byteOffset,u.byteLength),T=(o)=>String.fromCharCode(u[o],u[o+1],u[o+2],u[o+3]);
  const walk=(s,e,d)=>{let p=s;while(p+8<=e){let sz=dv.getUint32(p),ty=T(p+4),h=8;if(sz==1){sz=Number(dv.getBigUint64(p+8));h=16}if(sz<h||p+sz>e+1)break;const b=p+h,en=p+sz;
@@ -1061,7 +1034,7 @@ async function mLyrics(url,m,cands,dur){if(m.lines||m.plain)return;let best=null
   if(!best||best.sc<7){r=await mFetch('https://lrclib.net/api/search?q='+encodeURIComponent((c.a?c.a+' ':'')+c.t));if(r===null)m.net=1;pick(r,c)}
   if(best&&best.sc>=8)break}
  if(best&&best.sc>=4){const y=best.y;m.lines=y.syncedLyrics?parseLrc(y.syncedLyrics):null;if(!m.lines)m.plain=y.plainLyrics||''}}
-function mRetry(url){const m=MC[url];if(!m)return;m.ly='wait';m.lines=null;m.plain='';mDone(url);mLoad(url)}
+function mRetry(){}
 
 /* ===== sound pack: "UI SFX" soft set by Romain Simon (CC0), played through WebAudio.
    The old synthesized tones stay as a fallback if a sample cannot load. ===== */

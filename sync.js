@@ -111,7 +111,7 @@
       return;
     }
     var exp = want(now);
-    if (isFinite(dur) && dur > 0 && exp >= dur - .05) { if (window.ytEnded && ytEnded()) return; stopAudio(); if (now - lastEnd > 1500) { lastEnd = now; act(0, 0, 0, '~end'); } return; }
+    if (isFinite(dur) && dur > 0 && exp >= dur - .05) { stopAudio(); if (now - lastEnd > 1500) { lastEnd = now; act(0, 0, 0, '~end'); } return; }
     if (now < SS.at) {                                                /* a scheduled start: hold at the position, begin on time */
       stopAudio(); if (Math.abs(N.a.currentTime - SS.p) > .05) seekTo(SS.p);
       clearTimeout(ctl.t); ctl.t = setTimeout(ctl, Math.max(0, SS.at - now - lat * 1000));
@@ -135,7 +135,7 @@
   setInterval(ctl, 120);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) ctl(); });
 
-  /* the phone's own controls (lock screen, headset) count as a tap. Hooked on the audio element, and on the YouTube adapter. */
+  /* the phone's own controls (lock screen, headset) count as a tap. Hooked on the audio element. */
   function hook(el) {
     el.addEventListener('pause', function () {
       if (el !== N.a || !mine() || !SS.pl || el.ended || Date.now() - (N.ep || 0) < 400 || N.drag) return;

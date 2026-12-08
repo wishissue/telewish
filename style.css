@@ -686,3 +686,20 @@ button:disabled{pointer-events:auto}
  .stories{display:none}
 }
 .pkc:not(.open) .it .x{display:none}
+
+/* ---- v22: agreement, saved-chat switches, connection cues ---- */
+#agree,#nreq{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;padding:18px;background:color-mix(in srgb,#000 55%,transparent);backdrop-filter:blur(6px)}
+#agree.on,#nreq.on{display:flex}#nreq{z-index:310}
+.agc{width:min(460px,100%);max-height:calc(var(--vh,100vh) - 36px);overflow:auto;background:var(--bg);color:var(--tx);border-radius:28px;padding:22px 20px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.agc h2,.agc h3{margin:0 0 10px;font-size:22px}.agb p{margin:0 0 10px;font-size:14.5px;line-height:1.45}.agb b{font-weight:800}
+.svr{display:flex;gap:12px;align-items:flex-start;margin:10px 0 14px;cursor:pointer;text-align:left}.svr input{margin-top:3px;width:20px;height:20px;flex:none;accent-color:var(--ac,#1565C0)}
+.svr b{display:block;font-size:14.5px}.svr small{display:block;opacity:.7;font-size:12.5px;margin-top:2px}
+.hstat{display:flex;align-items:center;gap:8px;margin:0 16px 8px;font-size:13px;opacity:.85;cursor:pointer}.hstat .dot{flex:none}
+#offb{display:none;align-items:center;gap:10px;padding:10px 14px;font-size:13px;background:color-mix(in srgb,var(--tx) 8%,transparent)}#offb span{flex:1}#offb .btn{width:auto;margin:0;padding:8px 14px}
+#chat.offl #offb{display:flex}#chat.offl .compose{opacity:.4;pointer-events:none}
+.fsv{display:inline-flex;align-items:center;gap:6px;margin-top:8px;border:0;border-radius:14px;padding:7px 12px;font:700 13px var(--ff);background:color-mix(in srgb,currentColor 14%,transparent);color:inherit;cursor:pointer}.fsv svg.i{width:18px;height:18px}
+.svr input[type=checkbox]{appearance:auto;-webkit-appearance:checkbox;width:22px;height:22px;min-width:22px;padding:0;border-radius:4px;background:none;border:0;box-shadow:none;accent-color:var(--ac,#1565C0)}
+.agc{padding:20px 18px 16px}.agb p{margin-bottom:8px}
+.sheet .svr,.agc .svr,.nc .svr{display:flex!important;flex-direction:row!important;align-items:flex-start;gap:12px;width:100%}
+.svr input[type=checkbox]::before,.svr input[type=checkbox]::after{display:none!important;content:none!important}
+.svr>span{flex:1;min-width:0}

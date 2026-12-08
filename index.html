@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="theme-color" content="#FBF6EE"><meta name="color-scheme" content="light dark"><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data: wss://tracker.openwebtorrent.com wss://tracker.webtorrent.dev wss://tracker.btorrent.xyz; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#FBF6EE"><meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chats</title>
 
-<script async src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-<script async src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Telewish">
@@ -18,6 +18,7 @@ window.twApply=function(){var m=L("twmode","auto"),d=m=="dark"||(m=="auto"&&mq.m
 <div id="app">
 <section class="view on" id="home">
   <header><div class="t"><b>Chats</b></div><button class="ib p" onclick="newConn()" data-i="plus" title="New connection"></button></header>
+  <div id="hstat" class="hstat" onclick="go('nearby')"></div>
   <div class="srch"><span data-i="search"></span><input id="hs" placeholder="Search" oninput="clearTimeout(window._h1);window._h1=setTimeout(draw,150)"></div>
   <div class="list" id="list"></div>
  <nav><button class="on" onclick="go('home')"><span data-i="chat"></span>Chat</button><button onclick="newConn()"><span data-i="qr"></span>Connect</button><button onclick="go('nearby')"><span data-i="wifi"></span>Nearby</button><button onclick="go('settings')"><span data-i="gear"></span>Settings</button></nav>
@@ -30,6 +31,7 @@ window.twApply=function(){var m=L("twmode","auto"),d=m=="dark"||(m=="auto"&&mq.m
   <button class="ib" onclick="callStart()" data-i="phone" title="Voice call"></button><button class="ib" onclick="togS()" data-i="search"></button><button class="ib" onclick="cmenu(event)" data-i="dots"></button></div>
  <div class="srch" id="cs2" style="display:none"><span data-i="search"></span><input id="ms" placeholder="Search" oninput="clearTimeout(window._h2);window._h2=setTimeout(renderMsgs,150)"></div>
  <div class="msgs" id="msgs" onclick="closeMenu()"></div>
+ <div id="offb"><span>Not connected. You can read this chat, but not send.</span><button class="btn" onclick="go('nearby')">Reconnect</button></div>
  <div class="ctx" id="ctx"><span id="ctxt"></span><button class="ib" onclick="clr()" data-i="x" style="width:28px;height:28px"></button></div>
  <div class="pk" id="pk"></div><div class="compose"><button class="ib" onclick="$('att').click()" data-i="clip"></button><input type="file" id="att" hidden onchange="sendFile(this.files[0]);this.value=''"><button class="ib" onclick="tpk()" data-i="happy"></button><input id="inp" placeholder="Message" autocomplete="off" oninput="typing()"><button class="ib" id="mic" onclick="rec()" data-i="mic"></button><button class="ib p" onclick="send()" data-i="send"></button></div>
 </section>
@@ -37,8 +39,9 @@ window.twApply=function(){var m=L("twmode","auto"),d=m=="dark"||(m=="auto"&&mq.m
 <section class="view" id="connect">
  <div class="bar"><button class="ib" onclick="go('home')" data-i="back"></button><b>New connection</b></div>
  <div class="sheet">
+  <label class="svr"><input type="checkbox" class="svk" onchange="setSave(this.checked)"><span><b>Save this chat on this device</b><small>Stored only in this browser. Off by default.</small></span></label>
   <details class="pp"><summary title="Passphrase (optional)" aria-label="Passphrase" data-i="lock"></summary><input type="text" id="pass" placeholder="Passphrase (optional)"></details>
-  <div class="tabs"><button class="on" id="t1" onclick="tab(1)">Start</button><button id="t2" onclick="tab(2)">Join</button><button id="t3" onclick="tab(3)">Relay</button></div>
+  <div class="tabs"><button class="on" id="t1" onclick="tab(1)">Start</button><button id="t2" onclick="tab(2)">Join</button></div>
   <div id="p1"><button class="btn" onclick="mkOffer()">Create QR code</button>
    <div id="s1" style="display:none"><div class="qr" id="qo" onclick="zoomQR('qo')" title="Tap to enlarge"></div>
    <textarea id="o" rows="2" readonly placeholder="Your code"></textarea><button class="btn g" onclick="cp('o')"><span data-i="copy"></span>Copy code</button>
@@ -48,7 +51,6 @@ window.twApply=function(){var m=L("twmode","auto"),d=m=="dark"||(m=="auto"&&mq.m
    <details><summary class="hint" style="cursor:pointer">Paste code</summary><textarea id="j" rows="2"></textarea><button class="btn g" onclick="mkAnswer()">Create reply</button></details>
    <div id="s2" style="display:none"><div class="qr" id="qa" onclick="zoomQR('qa')" title="Tap to enlarge"></div>
    <textarea id="a" rows="2" readonly placeholder="Your reply"></textarea><button class="btn g" onclick="cp('a')"><span data-i="copy"></span>Copy reply</button></div></div>
-  <div id="p3" style="display:none"><input type="text" id="ru" placeholder="wss://your-relay.example"><input type="text" id="rr" placeholder="Any shared word"><button class="btn" onclick="relay()">Join room</button></div>
   <p class="hint" id="cst"></p>
  </div>
 </section>
@@ -81,7 +83,7 @@ window.twApply=function(){var m=L("twmode","auto"),d=m=="dark"||(m=="auto"&&mq.m
   <div class="nc rdc"><div class="rdr" id="rdr"><i></i><i></i><i></i><span id="rme"></span></div>
    <div class="ntl"><button class="ib" onclick="$('nfl').click()" data-i="clip" title="Send a file" aria-label="Send a file"></button><button class="ib" onclick="nMusicOpen('all')" data-i="music" title="Listen together" aria-label="Listen together"></button><button class="ib" onclick="newConn()" data-i="qr" title="Pair with QR" aria-label="Pair with QR"></button></div>
    <div class="nsend"><input type="text" id="nbt" placeholder="Message everyone" autocomplete="off" onkeydown="if(event.key=='Enter')nSendAll()"><button class="ib p" onclick="nSendAll()" data-i="send" aria-label="Send"></button></div>
-   <div id="nscan"></div>
+   <div id="nscan"></div><label class="svr"><input type="checkbox" class="svk" onchange="setSave(this.checked)"><span><b>Save this chat on this device</b><small>Stored only in this browser. Off by default.</small></span></label>
    <b id="rttl" hidden></b><p id="rsub" hidden></p><span id="nban" hidden></span></div>
   <input type="file" id="nfl" hidden onchange="nFileAll(this.files[0]);this.value=''">
   <div class="nc"><div class="dh"><span class="ht" data-i="devices"></span><span class="hint" id="nres"></span><button class="ib sm" onclick="nDropAll()" data-i="linkoff" title="Disconnect everyone" aria-label="Disconnect everyone"></button></div><div id="nlist"></div></div>
@@ -111,10 +113,10 @@ window.twApply=function(){var m=L("twmode","auto"),d=m=="dark"||(m=="auto"&&mq.m
   <div class="nc"><div class="tgs">
    <label class="tgl" title="Message sounds"><input type="checkbox" id="sn" aria-label="Message sounds" onchange="setSnd(this.checked)"><span data-i="volume"></span></label>
    <label class="tgl" title="Haptics"><input type="checkbox" id="hpk" aria-label="Haptics" onchange="LS('twhp',this.checked?'1':'0')"><span data-i="vibrate"></span></label>
-   <label class="tgl" title="Message effects"><input type="checkbox" id="fxk" aria-label="Message effects" onchange="LS('twfx',this.checked?'1':'0')"><span data-i="sparkle"></span></label>
-   <label class="tgl" title="Link previews"><input type="checkbox" id="lpk" aria-label="Link previews" onchange="LS('twlp',this.checked?'1':'0')"><span data-i="link"></span></label>
    <button class="tgl" title="Emoji and stickers" aria-label="Emoji and stickers" onclick="openStudio('em')" data-i="happy"></button></div></div>
-  <details class="cr"><summary aria-label="Credits" title="Credits" data-i="info"></summary><p class="hint">App by @wishismachine. Icons: Material Symbols Rounded (Apache 2.0). Fonts: Plus Jakarta Sans (SIL OFL). Confetti: canvas-confetti (ISC). Haptics: the checkbox-switch technique from ios-haptics / web-haptics (MIT). Sounds: UI SFX by Romain Simon (CC0). Link previews: microlink.io. Lyrics: LRCLIB. Covers: iTunes Search.</p></details>
+  <div class="nc"><label class="svr"><input type="checkbox" class="svk" onchange="setSave(this.checked)"><span><b>Save chats on this device</b><small>Applies to new chats. Change one chat from its menu.</small></span></label>
+   <button class="btn g" onclick="agreeShow(0)">Privacy notice</button><button class="btn g" onclick="delSaved()">Delete saved chats</button></div>
+  <details class="cr"><summary aria-label="Credits" title="Credits" data-i="info"></summary><p class="hint">App by @wishismachine. Icons: Material Symbols Rounded (Apache 2.0). Fonts: Plus Jakarta Sans (SIL OFL). Haptics: the checkbox-switch technique from ios-haptics / web-haptics (MIT). Sounds: UI SFX by Romain Simon (CC0).</p></details>
  </div>
 </section>
 <div id="pe" onclick="if(event.target==this)profClose()"><div class="pec">
@@ -125,8 +127,19 @@ window.twApply=function(){var m=L("twmode","auto"),d=m=="dark"||(m=="auto"&&mq.m
 </div>
 
 <div id="pc" onclick="if(event.target==this)pcClose()"><div class="pcc" id="pcb"></div></div>
-<div id="ob"><div class="pcc" id="obb"></div></div>
 
-<script src="main.js"></script><script src="m3.js"></script><script src="transfer.js"></script><script src="sync.js"></script><script src="yt.js"></script><script src="video.js"></script><script src="board.js"></script>
+<div id="agree" role="dialog" aria-modal="true" aria-labelledby="agt"><div class="agc">
+ <h2 id="agt">Before you start</h2>
+ <div class="agb">
+  <p><b>What Telewish is.</b> A way to connect two devices directly, like a private line over the network (similar to a LAN). Messages, files and calls go straight between you and your friend. There is no chat server.</p>
+  <p><b>Trust who you connect to.</b> Only connect with people you know. Whoever you connect to can see everything you send them.</p>
+  <p><b>Nobody moderates or listens.</b> Chats are never moderated, stored or heard by anyone else. Only the two of you.</p>
+  <p><b>Your IP address is exposed.</b> The person you connect to can see your IP address. Setting up a link also contacts a public STUN server (Google), and Nearby uses public tracker servers to match devices on the same network.</p>
+ </div>
+ <label class="svr"><input type="checkbox" id="agsave"><span><b>Save my chats on this device</b><small>Off by default. Stored only in this browser. You can change it any time.</small></span></label>
+ <button class="btn" id="agok">I agree</button>
+</div></div>
+<div id="nreq" role="dialog" aria-modal="true"><div class="agc"><h3></h3><p class="hint">Accept to open a private chat on both devices. They will be able to see your IP address.</p><div class="ro"><button class="btn g" id="nreqn">Decline</button><button class="btn" id="nreqy">Accept</button></div></div></div>
+<script src="main.js"></script><script src="m3.js"></script><script src="transfer.js"></script><script src="sync.js"></script><script src="video.js"></script><script src="board.js"></script><script src="app.js"></script>
 <script>if("serviceWorker"in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body></html>

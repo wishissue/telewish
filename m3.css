@@ -99,26 +99,6 @@
   .wy path,#pc.on,#ob.on,#pc.on .pcc,#ob.on .pcc,.m3scrim{animation:none!important}
 }
 
-/* ---------- Listen together: YouTube ---------- */
-#ytdock{position:fixed;z-index:60;left:-9999px;top:0;width:256px;height:144px;border-radius:var(--r-card,24px);overflow:hidden;background:#000;
-  opacity:0;pointer-events:none;transition:opacity .25s var(--ease)}
-#ytdock.on{opacity:1}
-#ytdock iframe{width:100%;height:100%;border:0;display:block}
-#ytdock.mini.on{left:auto!important;right:14px;top:auto!important;bottom:calc(14px + env(safe-area-inset-bottom));width:176px!important;height:99px!important;
-  box-shadow:0 8px 28px rgba(0,0,0,.3);pointer-events:auto;animation:m3up .45s var(--spring)}
-#ytdock:not(.mini).on{pointer-events:none}
-.ytx{display:none;position:absolute;right:6px;top:6px;width:30px;height:30px;border-radius:50%;border:0;place-items:center;background:rgba(0,0,0,.55);color:#fff;line-height:0;cursor:pointer}
-#ytdock.mini .ytx{display:grid}.ytx svg.i{width:18px;height:18px}
-#ytslot{display:none;width:100%;aspect-ratio:16/9;border-radius:var(--r-card,24px);background:color-mix(in srgb,var(--ac-c) 50%,transparent)}
-#music.yt #ytslot{display:block}
-#music.yt .mcv{display:none}
-.qn .yql{display:flex;flex-direction:column;gap:2px;max-height:260px;overflow:auto;margin:6px -6px 0}
-#yqc h3{display:flex;align-items:center;gap:10px;margin:0;font:800 14px var(--ff)}
-.yqi{display:flex;align-items:center;gap:12px;border:0;background:none;color:var(--tx);text-align:left;padding:10px 12px;border-radius:16px;cursor:pointer;font:600 14px var(--ff);transition:background .18s var(--ease),transform .18s var(--ease)}
-.yqi:active{transform:scale(.98)}.yqi:hover{background:color-mix(in srgb,var(--tx) 6%,transparent)}
-.yqi.on{background:var(--ac-c);color:var(--on-ac-c)}
-.yqn{flex:none;width:24px;text-align:center;font-weight:800;opacity:.7;line-height:0}.yqn svg.i{width:20px;height:20px}
-.yqt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* bottom-sheet dialog: Add music */
 .m3dlg{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;background:color-mix(in srgb,var(--bg) 30%,transparent);
@@ -133,13 +113,10 @@
 .m3opt:active{transform:scale(.97)}
 .m3opt .ht{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:color-mix(in srgb,currentColor 14%,transparent);line-height:0}
 .m3opt b{display:block;font-size:15px}.m3opt small{display:block;opacity:.75;font-size:12px;font-weight:600;margin-top:2px}
-.m3yt{display:none;flex-direction:column;gap:10px}
-.m3dlg.yt .m3opts{display:none}.m3dlg.yt .m3yt{display:flex}
-.m3f{display:flex;align-items:center;gap:6px;border-radius:18px;background:color-mix(in srgb,var(--tx) 7%,transparent);padding:4px 6px 4px 16px}
 .m3f input{flex:1;min-width:0;border:0;background:none;outline:none;font:600 15px var(--ff);color:var(--tx);height:44px}
 .m3er{margin:0;min-height:0;color:var(--er,#b3261e);font-size:13px;font-weight:600}
 .m3er:empty{display:none}
-@media (prefers-reduced-motion:reduce){.m3sh,.m3dlg,#ytdock{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.m3sh,.m3dlg{transition:none!important}}
 
 /* ---------- floating transfer pill ---------- */
 #xp{position:fixed;z-index:70;left:50%;top:calc(10px + env(safe-area-inset-top));width:min(360px,calc(100vw - 24px));display:flex;align-items:center;gap:12px;

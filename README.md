@@ -66,19 +66,16 @@ A private, serverless chat that runs in your browser. Pair two phones with a QR 
 - Files of any size or type, with a progress ring
 - Shared whiteboard with live cursors, undo, paper styles and image annotation
 - Search inside a chat
-- Optional link previews (off by default)
-- Message effects such as confetti for celebrations
 
 ### Pairing options
 
 - **QR code**: Start, Join, scan back. Camera scanning with flash and camera flip, or scan from a photo
 - **Nearby**: finds friends on the same Wi-Fi and asks both sides to accept
-- **Relay**: your own WebSocket signalling server and a shared room code
 
 ### Together
 
 - **Listen together**: pick a song and play it in sync with everyone connected, with a shared queue
-- Cover art and synced lyrics, with a sing-along mode
+- Cover art and lyrics are read from the song file's own tags (no internet lookups); sing-along mode when lyrics are embedded
 - Song cards in chat with their own player
 
 ### Make it yours
@@ -148,8 +145,6 @@ Chats stay between you and your friend, but some features call outside services:
 
 - **STUN** (`stun.l.google.com`) to work out how to reach you
 - **Nearby** uses public tracker servers for discovery
-- **Lyrics and covers**: LRCLIB and iTunes Search, when you play a song
-- **Link previews**: microlink.io, only if you turn them on
 
 ## Credits and licenses
 
@@ -158,10 +153,7 @@ App by [@wishismachine](https://github.com/wishissue).
 - [Material Symbols Rounded](https://fonts.google.com/icons) (Apache 2.0)
 - [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) and [Bagel Fat One](https://fonts.google.com/specimen/Bagel+Fat+One) (SIL OFL)
 - [UI SFX](https://github.com/romainsimon/uisfx) by Romain Simon, the "soft" sound set (CC0)
-- [canvas-confetti](https://github.com/catdad/canvas-confetti) (ISC)
-- [JSZip](https://stuk.github.io/jszip/)
 - [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) and [jsQR](https://github.com/cozmo/jsQR)
-- [LRCLIB](https://lrclib.net/) for lyrics, iTunes Search for cover art
 
 Telewish is licensed under the GNU GPL v3. See [LICENSE](LICENSE) for the full text.
 
@@ -175,8 +167,16 @@ Made for good conversations.
 
 ## v21
 
-- **YouTube in Listen together** (`yt.js`): the add-music pop-up offers files or a YouTube link (video or playlist). It uses YouTube's official embedded player, so the video stays visible and everyone plays it on their own device. Length and title come from the player, lyrics from LRCLIB. Videos whose owners block embedding are skipped with a message.
 - Sync (`sync.js`): shared state with a clock offset and scheduled starts; the play button is icon-only and "ready" no longer waits for full buffering.
 - Video calls (`video.js`): either person can ask to switch to video; cameras start only if both accept and both grant permission.
 - Whiteboard (`board.js`): frame-synced drawing, cached layer, smoothly played-out remote strokes, rainbow and glow pens.
 - One top transfer pill (only when the transfer isn't visible in the open chat); ghost "Friend 0" chats are no longer created.
+
+
+## Privacy and safety (v22)
+
+- **First-run agreement**: a short pop-up explains that you connect directly, should trust who you connect to, that nobody moderates or hears the chat, and that your IP address is exposed. It is shown until you accept, then never again. You can reopen it in Settings, Privacy notice.
+- **Saved chats are optional and off by default.** Choose before you start (agreement, Connect and Nearby screens, Settings), or per chat from its menu. Files are never stored, only their names. Settings, Delete saved chats wipes everything.
+- **No third-party lookups.** YouTube, link previews, lyric and cover lookups, URL imports, the confetti and JSZip CDN scripts and the Relay mode were removed. A Content-Security-Policy limits the page to itself and the three Nearby tracker servers.
+- **What the network sees:** the person you connect to sees your IP. Google's STUN server sees it while a link is set up. Nearby also sends WebRTC offers (which contain your addresses) to public WebTorrent trackers, under a room name that is a hash of your public IP.
+- Nearby connects only after the other device accepts; the chat then opens on both devices.
